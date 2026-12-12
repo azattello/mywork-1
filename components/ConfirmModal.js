@@ -1,87 +1,66 @@
-import React, { useState } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useImperativeHandle, useState } from 'react';
+import { Modal, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
+const DEFAULT_BUTTONS = [{ text: 'ОК' }];
+
+// Окно с теми же аргументами, что у Alert.alert. В web-версии react-native-web
+// сам Alert ничего не показывает, поэтому App.js направляет его вызовы сюда.
 const ConfirmModal = React.forwardRef((props, ref) => {
-  const [visible, setVisible] = useState(false);
-  const [data, setData] = useState({
-    title: 'Подтверждение',
-    message: 'Вы уверены?',
-    confirmText: 'Да',
-    cancelText: 'Отмена',
-    onConfirm: () => {},
-    onCancel: () => {},
-    type: 'info', // 'info', 'warning', 'error'
-    loading: false,
-  });
+  const [queue, setQueue] = useState([]);
+  const current = queue[0];
 
-  const show = (options) => {
-    setData(prev => ({ ...prev, ...options }));
-    setVisible(true);
+  useImperativeHandle(ref, () => ({
+    show: (title, message, buttons) => {
+      const next = {
+        title: title ? String(title) : '',
+        message: message ? String(message) : '',
+        buttons: buttons?.length ? buttons : DEFAULT_BUTTONS,
+      };
+      // Одинаковые ошибки от параллельных запросов показываем один раз
+      setQueue((items) => (
+        items.some((item) => item.title === next.title && item.message === next.message) ? items : [...items, next]
+      ));
+    },
+  }), []);
+
+  // Монтируем только на время показа: так окно оказывается поверх уже открытых модальных окон
+  if (!current) return null;
+
+  const press = (button) => {
+    setQueue((items) => items.slice(1));
+    button?.onPress?.();
   };
 
-  const hide = () => {
-    setVisible(false);
-  };
-
-  const handleConfirm = async () => {
-    if (data.onConfirm) {
-      await data.onConfirm();
-    }
-    hide();
-  };
-
-  const handleCancel = () => {
-    if (data.onCancel) {
-      data.onCancel();
-    }
-    hide();
-  };
-
-  React.useImperativeHandle(ref, () => ({ show, hide }), [data]);
-
-  const typeConfig = {
-    info: { color: '#2196F3', icon: 'information-circle' },
-    warning: { color: '#FF9800', icon: 'warning' },
-    error: { color: '#F44336', icon: 'alert-circle' },
-  };
-
-  const config = typeConfig[data.type] || typeConfig.info;
+  const dismiss = () => press(
+    current.buttons.length === 1
+      ? current.buttons[0]
+      : current.buttons.find((button) => button.style === 'cancel')
+  );
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={handleCancel}
-    >
+    <Modal visible transparent animationType="fade" onRequestClose={dismiss}>
       <View style={styles.overlay}>
-        <View style={styles.modal}>
-          {/* Icon */}
-          <View style={[styles.iconBox, { backgroundColor: config.color }]}>
-            <Ionicons name={config.icon} size={40} color="#fff" />
-          </View>
-
-          {/* Content */}
-          <Text style={styles.title}>{data.title}</Text>
-          <Text style={styles.message}>{data.message}</Text>
-
-          {/* Buttons */}
-          <View style={styles.buttonRow}>
-            <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
-              onPress={handleCancel}
-              disabled={data.loading}
-            >
-              <Text style={styles.cancelButtonText}>{data.cancelText}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button, styles.confirmButton, { backgroundColor: config.color }]}
-              onPress={handleConfirm}
-              disabled={data.loading}
-            >
-              <Text style={styles.confirmButtonText}>{data.confirmText}</Text>
-            </TouchableOpacity>
+        <View style={styles.modal} accessibilityRole="alert">
+          {!!current.title && <Text style={styles.title}>{current.title}</Text>}
+          {!!current.message && <Text style={styles.message}>{current.message}</Text>}
+          <View style={[styles.buttons, current.buttons.length > 2 && styles.buttonsColumn]}>
+            {current.buttons.map((button, index) => {
+              const isCancel = button.style === 'cancel';
+              return (
+                <TouchableOpacity
+                  key={index}
+                  style={[
+                    styles.button,
+                    current.buttons.length <= 2 && styles.buttonInRow,
+                    isCancel && styles.cancelButton,
+                  ]}
+                  onPress={() => press(button)}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.buttonText, isCancel && styles.cancelButtonText]}>{button.text || 'ОК'}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       </View>
@@ -95,23 +74,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 16,
   },
   modal: {
     backgroundColor: '#fff',
     borderRadius: 12,
-    paddingVertical: 24,
-    paddingHorizontal: 20,
-    maxWidth: 300,
-    width: '80%',
-    alignItems: 'center',
-  },
-  iconBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
+    padding: 20,
+    maxWidth: 360,
+    width: '100%',
   },
   title: {
     fontSize: 18,
@@ -124,38 +94,39 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     textAlign: 'center',
-    marginBottom: 24,
     lineHeight: 20,
   },
-  buttonRow: {
+  buttons: {
     flexDirection: 'row',
-    width: '100%',
     gap: 12,
+    marginTop: 20,
+  },
+  buttonsColumn: {
+    flexDirection: 'column',
   },
   button: {
-    flex: 1,
-    paddingVertical: 12,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#EC1B23',
   },
-  cancelButton: {
-    backgroundColor: '#f0f0f0',
-    borderWidth: 1,
-    borderColor: '#ddd',
+  buttonInRow: {
+    flex: 1,
   },
-  cancelButtonText: {
-    color: '#666',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  confirmButton: {
-    backgroundColor: '#2196F3',
-  },
-  confirmButtonText: {
+  buttonText: {
     color: '#fff',
     fontSize: 14,
     fontWeight: '600',
+    textAlign: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#F0F0F0',
+  },
+  cancelButtonText: {
+    color: '#666',
   },
 });
 

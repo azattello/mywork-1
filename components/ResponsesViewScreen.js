@@ -10,7 +10,7 @@ import {
   Image,
   ScrollView,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import { Toast } from '../utils/ToastManager';
@@ -92,7 +92,7 @@ const ResponsesViewScreen = ({ route, navigation }) => {
     
     for (let i = 0; i < 5; i++) {
       stars.push(
-        <Ionicons
+        <Icon
           key={i}
           name={i < roundedRating ? 'star' : 'star-outline'}
           size={14}
@@ -121,7 +121,7 @@ const ResponsesViewScreen = ({ route, navigation }) => {
               />
             ) : (
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={24} color="#999" />
+                <Icon name="person" size={24} color="#999" />
               </View>
             )}
           </View>
@@ -143,7 +143,7 @@ const ResponsesViewScreen = ({ route, navigation }) => {
           </View>
 
           {/* Arrow indicator */}
-          <Ionicons name="chevron-forward" size={20} color="#999" />
+          <Icon name="chevron-forward" size={20} color="#999" />
         </TouchableOpacity>
 
         {/* Response Details */}
@@ -191,7 +191,7 @@ const ResponsesViewScreen = ({ route, navigation }) => {
             handleContactSpecialist(item.specialist._id, item.specialist.name)
           }
         >
-          <Ionicons name="chatbubbles" size={16} color="#fff" />
+          <Icon name="chatbubbles" size={16} color="#fff" />
           <Text style={styles.contactButtonText}>Написать сообщение</Text>
         </TouchableOpacity>
       </View>
@@ -201,7 +201,7 @@ const ResponsesViewScreen = ({ route, navigation }) => {
   const renderEmptyList = () => {
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="mail-open-outline" size={64} color="#DDD" />
+        <Icon name="mail-open-outline" size={64} color="#DDD" />
         <Text style={styles.emptyTitle}>Пока нет откликов</Text>
         <Text style={styles.emptyText}>
           Когда специалисты увидят ваш заказ, их предложения появятся здесь
@@ -214,8 +214,8 @@ const ResponsesViewScreen = ({ route, navigation }) => {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={28} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Отклики</Text>
           <View style={{ width: 28 }} />
@@ -231,8 +231,8 @@ const ResponsesViewScreen = ({ route, navigation }) => {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Отклики</Text>
         <View style={{ width: 28 }} />

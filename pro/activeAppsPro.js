@@ -1,8 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, SafeAreaView, TextInput, TouchableOpacity, FlatList } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import axios from 'axios/dist/axios.min.js';
+import Icon from '../components/Icon';
+import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config';
 
@@ -63,7 +63,7 @@ export default function ActiveAppsPro({ navigation }) {
       <View style={styles.info}>
         <Text>8 откликов</Text>
         <View style={styles.eyeInfo}>
-          <Ionicons size={15} name="eye-outline" />
+          <Icon size={15} name="eye-outline" />
           <Text style={styles.infoText}>75</Text>
         </View>
       </View>
@@ -73,7 +73,7 @@ export default function ActiveAppsPro({ navigation }) {
   return (
     <SafeAreaView style={styles.wrapper}>
       <View style={styles.searchContainer}>
-        <Ionicons size={25} color={'#686868'} name="search-outline" />
+        <Icon size={25} color={'#686868'} name="search-outline" />
         <TextInput
           style={styles.input}
           placeholder="Специалист или Услуга"
@@ -83,7 +83,7 @@ export default function ActiveAppsPro({ navigation }) {
           autoCapitalize="none"
         />
          <TouchableOpacity>
-        <Ionicons style={styles.iconFilter} size={25} color={'#686868'} name="funnel-outline"></Ionicons>
+        <Icon style={styles.iconFilter} size={25} color={'#686868'} name="funnel-outline"></Icon>
       </TouchableOpacity>
       </View>
      

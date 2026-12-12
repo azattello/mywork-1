@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import {Modal, View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity, BackHandler } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -30,7 +30,7 @@ const reviews = [
 
 const ReviewCard = ({ review }) => {
   return (
-    <ScrollView  style={styles.reviewCard}>
+    <ScrollView keyboardShouldPersistTaps="handled"  style={styles.reviewCard}>
       <Text style={styles.reviewName}>{review.name}</Text>
       <Text style={styles.reviewDate}>{review.date}</Text>
       <Text style={styles.reviewService}>{review.service}</Text>
@@ -175,7 +175,7 @@ export default function ViewAccount({navigation}) {
       <StatusBar
         backgroundColor="#fff"
       />
-      <ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled">
           <View style={styles.accauntConatiner}>
             <View style={styles.infoContainer}>
               <View style={styles.avaContainer}>
@@ -195,7 +195,7 @@ export default function ViewAccount({navigation}) {
                 <Text style={styles.titleGeo}>(2) отзывов</Text>
                 <Text style={styles.titleGeo}>5,0 ⭐</Text>
               </TouchableOpacity>
-              <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} style={styles.containerReview}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal={true} showsHorizontalScrollIndicator={false} style={styles.containerReview}>
                 {reviews.map((review, index) => (
                   <ReviewCard key={index} review={review} />
                 ))}
@@ -215,7 +215,7 @@ export default function ViewAccount({navigation}) {
 
               {/* <TouchableOpacity style={styles.geoContainer1}>
                 <Text style={styles.titleGeo}>Избранные категории</Text>
-                <Ionicons size={30} color={'#999696'} name="heart-outline"></Ionicons>  
+                <Icon size={30} color={'#999696'} name="heart-outline"></Icon>  
               </TouchableOpacity>
                */}
       

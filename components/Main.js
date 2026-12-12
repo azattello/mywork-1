@@ -1,10 +1,11 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
-import { NavigationContainer } from '@react-navigation/native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
+import { colors } from './theme';
 
 // Клиент
 import HomeCustomer from './HomeCustomer';
@@ -14,6 +15,8 @@ import CreateApplicationWizard from './CreateApplicationWizard';
 import Apps from './AppsScreen';
 import Account from './AccountScreen';
 import MyApplicationsScreen from './MyApplicationsScreen';
+import { addNotificationHandler, connectSocket, disconnectSocket } from '../utils/socketService';
+import { Toast } from '../utils/ToastManager';
 import NotificationsScreen from './NotificationsScreen';
 
 // Специалист
@@ -59,42 +62,89 @@ import RequestMapFeedScreen from './request-map/RequestMapFeedScreen';
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
+const tabBarScreenOptions = ({ route }) => ({
+  tabBarIcon: ({ focused, color }) => {
+    let iconName;
+
+    switch (route.name) {
+      case 'Главная':
+        iconName = focused ? 'home' : 'home-outline';
+        break;
+      case 'Создать заказ':
+        iconName = focused ? 'add-circle' : 'add-circle-outline';
+        break;
+      case 'Чаты':
+        iconName = focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline';
+        break;
+      case 'Мои заявки':
+        iconName = focused ? 'document-text' : 'document-text-outline';
+        break;
+      case 'Входящие':
+        iconName = focused ? 'mail' : 'mail-outline';
+        break;
+      case 'Лента заявок':
+        iconName = focused ? 'flash' : 'flash-outline';
+        break;
+      case 'Аккаунт':
+        iconName = focused ? 'person-circle' : 'person-circle-outline';
+        break;
+      default:
+        iconName = 'ellipse-outline';
+    }
+
+    return (
+      <View style={[styles.tabIconWrap, focused && styles.tabIconWrapActive]}>
+        <Icon name={iconName} size={20} color={color} />
+      </View>
+    );
+  },
+  tabBarActiveTintColor: colors.brand,
+  tabBarInactiveTintColor: colors.textSecondary,
+  tabBarLabelStyle: styles.tabLabel,
+  tabBarItemStyle: styles.tabItem,
+  tabBarStyle: styles.tabBar,
+  headerShown: false,
+});
+
+const styles = StyleSheet.create({
+  tabBar: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 0,
+    paddingTop: 7,
+    paddingBottom: 7,
+    shadowColor: '#1D2939',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  tabItem: {
+    paddingVertical: 1,
+    minHeight: 48,
+    justifyContent: 'center',
+  },
+  tabLabel: {
+    fontSize: 9,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  tabIconWrap: {
+    width: 36,
+    height: 27,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabIconWrapActive: {
+    backgroundColor: '#FFF0F0',
+  },
+});
+
 function TabNav() {
   return (
     <Tab.Navigator
       initialRouteName="Главная"
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
-
-          switch (route.name) {
-            case 'Главная':
-              iconName = focused ? 'home' : 'home-outline';
-              break;
-            case 'Создать заказ':
-              iconName = focused ? 'add-circle' : 'add-circle-outline';
-              break;
-            case 'Чаты':
-              iconName = focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline';
-              break;
-            case 'Мои заявки':
-              iconName = focused ? 'document' : 'document-outline';
-              break;
-            case 'Аккаунт':
-              iconName = focused ? 'person-circle' : 'person-circle-outline';
-              break;
-          }
-
-          return <Ionicons name={iconName} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: '#EC1B23',
-        tabBarInactiveTintColor: '#CA989A',
-        tabBarLabelStyle: {
-          fontSize: 11,
-          marginBottom: 3,
-        },
-        headerShown: false,
-      })}
+      screenOptions={tabBarScreenOptions}
     >
       <Tab.Screen name="Главная" component={HomeCustomer} />
       <Tab.Screen name="Создать заказ" component={CreateApplicationWizard} />
@@ -110,44 +160,14 @@ function TabPro({ unreadChatsCount = 0 }) {
     <Tab.Navigator
       initialRouteName="Главная"
       screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
-
-          switch (route.name) {
-            case 'Главная':
-              iconName = focused ? 'home' : 'home-outline';
-              break;
-            case 'Входящие':
-              iconName = focused ? 'mail' : 'mail-outline';
-              break;
-            case 'Чаты':
-              iconName = focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline';
-              break;
-            case 'Лента':
-              iconName = focused ? 'flash' : 'flash-outline';
-              break;
-            case 'Карта заявок':
-              iconName = focused ? 'map' : 'map-outline';
-              break;
-            case 'Аккаунт':
-              iconName = focused ? 'person-circle' : 'person-circle-outline';
-              break;
-          }
-
-          return <Ionicons name={iconName} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: '#EC1B23',
-        tabBarInactiveTintColor: '#CA989A',
-        tabBarLabel: route.name,
+        ...tabBarScreenOptions({ route }),
         tabBarBadge: route.name === 'Чаты' && unreadChatsCount > 0 ? unreadChatsCount : null,
-        headerShown: false,
       })}
     >
       <Tab.Screen name="Главная" component={HomePro} />
       <Tab.Screen name="Входящие" component={IncomingApplicationsScreen} />
       <Tab.Screen name="Чаты" component={ChatListScreen} />
-      <Tab.Screen name="Лента" component={AvailableApplicationsScreen} />
-      <Tab.Screen name="Карта заявок" component={RequestMapFeedScreen} />
+      <Tab.Screen name="Лента заявок" component={RequestMapFeedScreen} />
       <Tab.Screen name="Аккаунт" component={AccountPro} />
     </Tab.Navigator>
   );
@@ -184,6 +204,16 @@ export default function Main({navigation}) {
     loadRole();
   }, []);
 
+  // Main открыт только у вошедшего пользователя: после входа, регистрации и перезапуска
+  useEffect(() => {
+    connectSocket();
+    const unsubscribe = addNotificationHandler((notification) => Toast.info(notification.message, 5000));
+    return () => {
+      unsubscribe();
+      disconnectSocket();
+    };
+  }, []);
+
   // Слушаем глобальное обновление unreadChatsCount
   useEffect(() => {
     if (global.setUnreadChatsCount) {
@@ -205,8 +235,7 @@ export default function Main({navigation}) {
   }
 
   return(
-    <NavigationContainer independent={true} >
-      <Stack.Navigator initialRouteName={role === 'specialist' ? 'TabPro' : 'TabNav'}>
+    <Stack.Navigator initialRouteName={role === 'specialist' ? 'TabPro' : 'TabNav'}>
         <Stack.Screen 
           name="TabNav" 
           component={TabNav} 
@@ -390,8 +419,7 @@ export default function Main({navigation}) {
         />
         
        
-      </Stack.Navigator>
-    </NavigationContainer>
+    </Stack.Navigator>
   )
 }
 

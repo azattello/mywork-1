@@ -12,7 +12,7 @@ import {
   Dimensions,
   Modal,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from '../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import { Toast } from '../utils/ToastManager';
@@ -254,7 +254,7 @@ export default function SpecialistResponsesScreen({ navigation }) {
         {/* Status Badge */}
         {isAccepted && (
           <View style={styles.acceptedBadge}>
-            <Ionicons name="checkmark-circle" size={14} color="#4CAF50" />
+            <Icon name="checkmark-circle" size={14} color="#4CAF50" />
             <Text style={styles.acceptedBadgeText}>Принято</Text>
           </View>
         )}
@@ -281,13 +281,13 @@ export default function SpecialistResponsesScreen({ navigation }) {
 
         {/* City and Categories */}
         <View style={styles.infoRow}>
-          <Ionicons name="location-outline" size={13} color="#EC1B23" />
+          <Icon name="location-outline" size={13} color="#EC1B23" />
           <Text style={styles.infoText}>{cityName}</Text>
         </View>
 
         {categoryNames && categoryNames !== 'Нет категорий' && (
           <View style={styles.infoRow}>
-            <Ionicons name="pricetag-outline" size={13} color="#666" />
+            <Icon name="pricetag-outline" size={13} color="#666" />
             <Text style={styles.infoText} numberOfLines={1}>{categoryNames}</Text>
           </View>
         )}
@@ -316,7 +316,7 @@ export default function SpecialistResponsesScreen({ navigation }) {
         {/* Deadline */}
         {app.deadline && (
           <View style={styles.deadlineRow}>
-            <Ionicons name="calendar-outline" size={13} color="#999" />
+            <Icon name="calendar-outline" size={13} color="#999" />
             <Text style={styles.deadlineText}>
               До {new Date(app.deadline).toLocaleDateString('ru-RU')}
             </Text>
@@ -329,7 +329,7 @@ export default function SpecialistResponsesScreen({ navigation }) {
             style={styles.secondaryButton}
             onPress={() => setDetailsModal(true) || setSelectedResponse(item)}
           >
-            <Ionicons name="eye-outline" size={16} color="#666" />
+            <Icon name="eye-outline" size={16} color="#666" />
             <Text style={styles.secondaryButtonText}>Подробнее</Text>
           </TouchableOpacity>
 
@@ -337,7 +337,7 @@ export default function SpecialistResponsesScreen({ navigation }) {
             style={styles.chatButton}
             onPress={() => handleOpenChat(item)}
           >
-            <Ionicons name="chatbubble-outline" size={16} color="#fff" />
+            <Icon name="chatbubble-outline" size={16} color="#fff" />
             <Text style={styles.chatButtonText}>Чат</Text>
           </TouchableOpacity>
         </View>
@@ -349,7 +349,7 @@ export default function SpecialistResponsesScreen({ navigation }) {
               style={[styles.actionButton, styles.declineButton]}
               onPress={() => handleDeclineResponse(item._id, app._id)}
             >
-              <Ionicons name="close-circle" size={16} color="#fff" />
+              <Icon name="close-circle" size={16} color="#fff" />
               <Text style={styles.declineButtonText}>Отклонить</Text>
             </TouchableOpacity>
 
@@ -357,7 +357,7 @@ export default function SpecialistResponsesScreen({ navigation }) {
               style={[styles.actionButton, styles.acceptButton]}
               onPress={() => handleAcceptResponse(item._id, app._id)}
             >
-              <Ionicons name="checkmark-circle" size={16} color="#fff" />
+              <Icon name="checkmark-circle" size={16} color="#fff" />
               <Text style={styles.acceptButtonText}>Принять</Text>
             </TouchableOpacity>
           </View>
@@ -368,7 +368,7 @@ export default function SpecialistResponsesScreen({ navigation }) {
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="send-outline" size={64} color="#ddd" style={{ marginBottom: 16 }} />
+      <Icon name="send-outline" size={64} color="#ddd" style={{ marginBottom: 16 }} />
       <Text style={styles.emptyTitle}>Нет отправленных откликов</Text>
       <Text style={styles.emptySubtext}>Отклики на заказы появятся здесь</Text>
     </View>
@@ -410,10 +410,10 @@ export default function SpecialistResponsesScreen({ navigation }) {
             {/* Modal Header */}
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Детали заказа</Text>
-              <TouchableOpacity
+              <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть"
                 onPress={() => setDetailsModal(false)}
               >
-                <Ionicons name="close" size={28} color="#000" />
+                <Icon name="close" size={28} color="#000" />
               </TouchableOpacity>
             </View>
 

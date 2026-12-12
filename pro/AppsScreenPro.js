@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import {View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from '../components/Icon';
 
 
 export default function AppsPro({navigation}) {
@@ -32,7 +32,7 @@ export default function AppsPro({navigation}) {
         </TouchableOpacity>
     </View>
 
-    <ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled">
         <View style={styles.main}>
           
           <TouchableOpacity style={styles.cardApp}>
@@ -47,7 +47,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>
@@ -68,7 +68,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>
@@ -89,7 +89,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>
@@ -110,7 +110,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>
@@ -131,7 +131,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>
@@ -152,7 +152,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>
@@ -173,7 +173,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>
@@ -194,7 +194,7 @@ export default function AppsPro({navigation}) {
               <View style={styles.info}>
                 <Text >8 откликнулись</Text>
                 <View style={styles.eyeInfo}>
-                  <Ionicons size={15} name="eye-outline"></Ionicons>
+                  <Icon size={15} name="eye-outline"></Icon>
                   <Text style={styles.infoText}>75</Text>
                 </View>
               </View>

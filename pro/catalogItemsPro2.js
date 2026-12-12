@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from '../components/Icon';
 
 
 
@@ -21,7 +21,7 @@ export default function CatalogServicePro({navigation}) {
     />
    
 
-    <ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled">
     <View style={styles.gidContainer}>
                 <Text style={styles.h1}>Каталог услуг</Text>
                 
@@ -30,7 +30,7 @@ export default function CatalogServicePro({navigation}) {
                   <Text style={styles.collapsText}>
                     Бытовой ремонт
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
                 
@@ -39,7 +39,7 @@ export default function CatalogServicePro({navigation}) {
                   <Text style={styles.collapsText}>
                     Строительство и отделка
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
 
@@ -47,49 +47,49 @@ export default function CatalogServicePro({navigation}) {
                   <Text style={styles.collapsText}>
                     Помощь по дому
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.collaps}>
                   <Text style={styles.collapsText}>
                   Грузоперевозки и доставка
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.collaps}>
                   <Text style={styles.collapsText}>
                     Деловые услуги
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.collaps}>
                   <Text style={styles.collapsText}>
                     IT и фрилансеры
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.collaps}>
                   <Text style={styles.collapsText}>
                     Автоуслуги
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.collaps}>
                   <Text style={styles.collapsText}>
                     Услуги здоровья
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.collaps}>
                   <Text style={styles.collapsText}>
                     Услуги спецтехники
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
 
@@ -97,7 +97,7 @@ export default function CatalogServicePro({navigation}) {
                   <Text style={styles.collapsText}>
                     Репетиторство
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
 
@@ -105,7 +105,7 @@ export default function CatalogServicePro({navigation}) {
                   <Text style={styles.collapsText}>
                     Спортивные тренеры
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
 
@@ -113,7 +113,7 @@ export default function CatalogServicePro({navigation}) {
                   <Text style={styles.collapsText}>
                   Услуги красоты
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Ionicons>
+                  <Icon style={styles.collapsIcon} name="chevron-forward-outline" size={20}></Icon>
                   
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.h2Container}>
@@ -131,7 +131,7 @@ export default function CatalogServicePro({navigation}) {
                   <Text style={styles.h1}>Популярные услуги</Text>
                   
                 </View>
-                <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
+                <ScrollView keyboardShouldPersistTaps="handled" horizontal={true} showsHorizontalScrollIndicator={false}>
                     <TouchableOpacity style={styles.card1}>
                       <Image style={styles.cardImg} source={require('../assets/service1.jpg')}/>
                       <Text style={styles.cardText}>Курьерские услуги</Text>

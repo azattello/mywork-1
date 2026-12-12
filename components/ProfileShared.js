@@ -4,7 +4,7 @@ import { CommonActions } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import apiClient from '../utils/apiClient';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import { resetToAuth } from '../navigate';
 
 export default function ProfileShared({ navigation, role: roleProp }) {
@@ -177,11 +177,11 @@ export default function ProfileShared({ navigation, role: roleProp }) {
         <View style={s.infoContainer}>
           <View style={s.avaContainer}>
             <Image source={user.avatarUrl ? { uri: user.avatarUrl } : require('../assets/man.jpg')} style={s.ava} />
-            <TouchableOpacity style={s.editAvatarButton} onPress={pickAndUploadAvatar}><Ionicons name="pencil" size={18} color="#fff"/></TouchableOpacity>
+            <TouchableOpacity style={s.editAvatarButton} onPress={pickAndUploadAvatar}><Icon name="pencil" size={18} color="#fff"/></TouchableOpacity>
           </View>
           <Text style={s.name}>{(user.surname || '') + ' ' + (user.name || '')}</Text>
-          {user.city && <View style={s.infoRow}><Ionicons name="location" size={16} color="#EC1B23"/><Text style={s.infoText}>{user.city.name}</Text></View>}
-          {user.phone && <View style={s.infoRow}><Ionicons name="call" size={16} color="#EC1B23"/><Text style={s.infoText}>{user.phone}</Text></View>}
+          {user.city && <View style={s.infoRow}><Icon name="location" size={16} color="#EC1B23"/><Text style={s.infoText}>{user.city.name}</Text></View>}
+          {user.phone && <View style={s.infoRow}><Icon name="call" size={16} color="#EC1B23"/><Text style={s.infoText}>{user.phone}</Text></View>}
           <TouchableOpacity style={[s.AuthButton, { marginTop: 16, paddingVertical: 10, paddingHorizontal: 20 }]} onPress={openEditProfile}>
             <Text style={s.buttonText}>Редактировать профиль</Text>
           </TouchableOpacity>
@@ -201,7 +201,7 @@ export default function ProfileShared({ navigation, role: roleProp }) {
             style={[s.modeSwitchButton, activeRole === 'specialist' && s.modeSwitchButtonActive]}
             onPress={() => switchMode(activeRole === 'specialist' ? 'user' : 'specialist')}
           >
-            <Ionicons 
+            <Icon 
               name={activeRole === 'specialist' ? 'briefcase' : 'person'} 
               size={24} 
               color="#fff" 
@@ -217,7 +217,7 @@ export default function ProfileShared({ navigation, role: roleProp }) {
                   : 'Перейти в режим специалиста'}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#fff" />
+            <Icon name="chevron-forward" size={24} color="#fff" />
           </TouchableOpacity>
         )}
 
@@ -230,13 +230,13 @@ export default function ProfileShared({ navigation, role: roleProp }) {
             <View style={s.ratingContent}>
               <View style={s.ratingLeft}>
                 <Text style={s.ratingNumber}>{stats.averageRating || 0}</Text>
-                <Ionicons name="star" size={20} color="#FFC107" style={{ marginLeft: 4 }} />
+                <Icon name="star" size={20} color="#FFC107" style={{ marginLeft: 4 }} />
               </View>
               <View style={s.ratingRight}>
                 <Text style={s.ratingLabel}>{stats.totalReviews || 0} отзывов</Text>
                 <Text style={s.ratingSubLabel}>{stats.completedApplications || 0} заказов</Text>
               </View>
-              <Ionicons name="chevron-forward" size={24} color="#EC1B23" />
+              <Icon name="chevron-forward" size={24} color="#EC1B23" />
             </View>
           </TouchableOpacity>
         )}
@@ -253,7 +253,7 @@ export default function ProfileShared({ navigation, role: roleProp }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <Text style={s.titleGeo4}>Категории</Text>
               <TouchableOpacity onPress={openManageCategories}>
-                <Ionicons name="pencil" size={20} color="#EC1B23" />
+                <Icon name="pencil" size={20} color="#EC1B23" />
               </TouchableOpacity>
             </View>
             {(user.categories || []).length === 0 ? (
@@ -279,7 +279,7 @@ export default function ProfileShared({ navigation, role: roleProp }) {
                 <View key={i} style={{ marginRight: 10 }}>
                   <Image source={{ uri: u }} style={{ width: 120, height: 120, borderRadius: 8 }} />
                   <TouchableOpacity onPress={() => removePortfolio(u)} style={{ position: 'absolute', right: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.6)', padding: 6, borderRadius: 16 }}>
-                    <Ionicons name="trash" size={14} color="#fff" />
+                    <Icon name="trash" size={14} color="#fff" />
                   </TouchableOpacity>
                 </View>
               ))
@@ -302,7 +302,7 @@ export default function ProfileShared({ navigation, role: roleProp }) {
                 Все ваши заказы и отклики
               </Text>
             </View>
-            <Ionicons size={24} color={'#EC1B23'} name="chevron-forward" />
+            <Icon size={24} color={'#EC1B23'} name="chevron-forward" />
           </TouchableOpacity>
         )}
 
@@ -324,7 +324,7 @@ export default function ProfileShared({ navigation, role: roleProp }) {
                 }
               </Text>
             </View>
-            <Ionicons size={24} color={'#EC1B23'} name="chevron-forward" />
+            <Icon size={24} color={'#EC1B23'} name="chevron-forward" />
           </TouchableOpacity>
         )}
 
@@ -339,7 +339,7 @@ export default function ProfileShared({ navigation, role: roleProp }) {
               Документы, контакты и информация
             </Text>
           </View>
-          <Ionicons size={24} color={'#EC1B23'} name="chevron-forward" />
+          <Icon size={24} color={'#EC1B23'} name="chevron-forward" />
         </TouchableOpacity>
 
         {/* Logout Button */}

@@ -8,7 +8,7 @@ import {
   StyleSheet,
   Linking,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 
 export default function AboutAppScreen({ navigation }) {
   const openLink = (url) => {
@@ -24,8 +24,8 @@ export default function AboutAppScreen({ navigation }) {
       <ScrollView>
         {/* Header */}
         <View style={s.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={28} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={s.headerTitle}>О проекте</Text>
           <View style={{ width: 28 }} />
@@ -54,7 +54,7 @@ export default function AboutAppScreen({ navigation }) {
           <Text style={s.sectionTitle}>Контактная информация</Text>
 
           <View style={s.contactItem}>
-            <Ionicons name="location" size={24} color="#EC1B23" />
+            <Icon name="location" size={24} color="#EC1B23" />
             <View style={s.contactText}>
               <Text style={s.contactLabel}>Юридический адрес</Text>
               <Text style={s.contactValue}>г. Каскелен, улица Булакты 16</Text>
@@ -66,12 +66,12 @@ export default function AboutAppScreen({ navigation }) {
             onPress={openEmail}
             activeOpacity={0.7}
           >
-            <Ionicons name="mail" size={24} color="#EC1B23" />
+            <Icon name="mail" size={24} color="#EC1B23" />
             <View style={s.contactText}>
               <Text style={s.contactLabel}>Email</Text>
               <Text style={s.contactValue}>mywork.kz.app@gmail.com</Text>
             </View>
-            <Ionicons name="open" size={18} color="#999" />
+            <Icon name="open" size={18} color="#999" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -79,12 +79,12 @@ export default function AboutAppScreen({ navigation }) {
             onPress={() => openLink('https://mywork.kz')}
             activeOpacity={0.7}
           >
-            <Ionicons name="globe" size={24} color="#EC1B23" />
+            <Icon name="globe" size={24} color="#EC1B23" />
             <View style={s.contactText}>
               <Text style={s.contactLabel}>Веб-сайт</Text>
               <Text style={s.contactValue}>https://mywork.kz</Text>
             </View>
-            <Ionicons name="open" size={18} color="#999" />
+            <Icon name="open" size={18} color="#999" />
           </TouchableOpacity>
         </View>
 
@@ -93,27 +93,27 @@ export default function AboutAppScreen({ navigation }) {
           <Text style={s.sectionTitle}>Возможности</Text>
 
           <View style={s.featureItem}>
-            <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+            <Icon name="checkmark-circle" size={24} color="#4CAF50" />
             <Text style={s.featureText}>Создавайте заказы и получайте отклики от специалистов</Text>
           </View>
 
           <View style={s.featureItem}>
-            <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+            <Icon name="checkmark-circle" size={24} color="#4CAF50" />
             <Text style={s.featureText}>Просматривайте профили и портфолио мастеров</Text>
           </View>
 
           <View style={s.featureItem}>
-            <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+            <Icon name="checkmark-circle" size={24} color="#4CAF50" />
             <Text style={s.featureText}>Оставляйте отзывы и рейтинги</Text>
           </View>
 
           <View style={s.featureItem}>
-            <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+            <Icon name="checkmark-circle" size={24} color="#4CAF50" />
             <Text style={s.featureText}>Общайтесь с заказчиками и специалистами в приложении</Text>
           </View>
 
           <View style={s.featureItem}>
-            <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+            <Icon name="checkmark-circle" size={24} color="#4CAF50" />
             <Text style={s.featureText}>Безопасные платежи и сделки</Text>
           </View>
         </View>
@@ -136,7 +136,7 @@ export default function AboutAppScreen({ navigation }) {
             style={s.supportButton}
             onPress={openEmail}
           >
-            <Ionicons name="mail" size={20} color="#fff" />
+            <Icon name="mail" size={20} color="#fff" />
             <Text style={s.supportButtonText}>Написать нам</Text>
           </TouchableOpacity>
         </View>

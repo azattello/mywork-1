@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 export default function CategoriesListScreen({ navigation }) {
@@ -46,10 +46,10 @@ export default function CategoriesListScreen({ navigation }) {
       activeOpacity={0.8}
     >
       <View style={styles.iconWrap}>
-        <Ionicons name="briefcase-outline" size={22} color="#EC1B23" />
+        <Icon name="briefcase-outline" size={22} color="#EC1B23" />
       </View>
       <Text style={styles.name}>{item.name || 'Категория'}</Text>
-      <Ionicons name="chevron-forward" size={18} color="#999" />
+      <Icon name="chevron-forward" size={18} color="#999" />
     </TouchableOpacity>
   );
 
@@ -57,8 +57,8 @@ export default function CategoriesListScreen({ navigation }) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={26} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={26} color="#000" />
           </TouchableOpacity>
           <Text style={styles.title}>Категории</Text>
           <View style={{ width: 26 }} />
@@ -73,8 +73,8 @@ export default function CategoriesListScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={26} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={26} color="#000" />
         </TouchableOpacity>
         <Text style={styles.title}>Категории</Text>
         <View style={{ width: 26 }} />

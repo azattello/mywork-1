@@ -14,12 +14,13 @@ import {
   SafeAreaView,
   Dimensions,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import DistanceDisplay from './DistanceDisplay';
 import { getAvatarUri } from '../utils/imageUri';
 import LocationPermissionModal from './LocationPermissionModal';
+import SpecialistMap from './SpecialistMap';
 
 const SpecialistsCatalogScreen = ({ navigation }) => {
   const [specialists, setSpecialists] = useState([]);
@@ -49,6 +50,8 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
   
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [sortModalVisible, setSortModalVisible] = useState(false);
+  const [viewMode, setViewMode] = useState('list');
+  const [selectedSpecialist, setSelectedSpecialist] = useState(null);
 
   const LIMIT = 20;
 
@@ -113,6 +116,11 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
       if (workMode) {
         params.workMode = workMode;
       }
+      if (userLocation?.latitude && userLocation?.longitude) {
+        params.latitude = userLocation.latitude;
+        params.longitude = userLocation.longitude;
+        params.radius = radiusKm || 50;
+      }
 
       const response = await apiClient.get('/api/users', { params });
 
@@ -154,7 +162,13 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
     } finally {
       setLoading(false);
     }
-  }, [searchText, selectedCity, selectedCategories, minPrice, maxPrice, minRating, minExperience, workMode, sortBy]);
+  }, [searchText, selectedCity, selectedCategories, minPrice, maxPrice, minRating, minExperience, workMode, sortBy, userLocation, radiusKm]);
+
+  useEffect(() => {
+    if (userLocation) {
+      loadData(1);
+    }
+  }, [userLocation, radiusKm]);
 
   // Загрузить города и категории
   useEffect(() => {
@@ -206,6 +220,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
     setMinExperience('');
     setWorkMode(null);
     setSortBy('-rating');
+    setRadiusKm('50');
     setPage(1);
   };
 
@@ -230,7 +245,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
 
     for (let i = 0; i < 5; i++) {
       stars.push(
-        <Ionicons
+        <Icon
           key={i}
           name={i < roundedRating ? 'star' : 'star-outline'}
           size={14}
@@ -252,7 +267,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
           <Image source={{ uri: getAvatarUri(item) }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Ionicons name="person" size={32} color="#999" />
+            <Icon name="person" size={32} color="#999" />
           </View>
         )}
 
@@ -262,13 +277,13 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
               {item.surname} {item.name}
             </Text>
             {item.verification?.status === 'verified' && (
-              <Ionicons name="checkmark-circle" size={14} color="#4CAF50" style={{ marginLeft: 6 }} />
+              <Icon name="checkmark-circle" size={14} color="#4CAF50" style={{ marginLeft: 6 }} />
             )}
           </View>
           
           {item.city && (
             <Text style={styles.specialistCity}>
-              <Ionicons name="location" size={11} color="#999" /> {item.city}
+              <Icon name="location" size={11} color="#999" /> {item.city}
             </Text>
           )}
           
@@ -288,7 +303,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
           )}
         </View>
 
-        <Ionicons name="chevron-forward" size={20} color="#999" />
+        <Icon name="chevron-forward" size={20} color="#999" />
       </View>
 
       {item.about && (
@@ -334,7 +349,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
 
   const renderEmptyList = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="people-outline" size={64} color="#DDD" />
+      <Icon name="people-outline" size={64} color="#DDD" />
       <Text style={styles.emptyTitle}>Специалистов не найдено</Text>
       <Text style={styles.emptyText}>
         Попробуйте изменить параметры поиска или фильтры
@@ -379,12 +394,12 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
           Специалисты ({total})
         </Text>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <TouchableOpacity onPress={() => setSortModalVisible(true)}>
-            <Ionicons name="arrow-down-arrow-up" size={22} color="#000" />
+          <TouchableOpacity onPress={() => setSortModalVisible(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Сортировка">
+            <Icon name="arrow-down-arrow-up" size={22} color="#000" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setFilterModalVisible(true)}>
+          <TouchableOpacity onPress={() => setFilterModalVisible(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Фильтры">
             <View>
-              <Ionicons name="funnel" size={22} color="#000" />
+              <Icon name="funnel" size={22} color="#000" />
               {activeFiltersCount > 0 && (
                 <View style={styles.filterBadge}>
                   <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
@@ -397,11 +412,12 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
 
       {/* Search */}
       <View style={styles.searchContainer}>
-        <Ionicons name="search" size={18} color="#999" />
+        <Icon name="search" size={18} color="#999" />
         <TextInput
           style={styles.searchInput}
           placeholder="Поиск по имени, фамилии, профессии..."
-          placeholderTextColor="#999"
+          placeholderTextColor="#757575"
+          accessibilityLabel="Поиск специалистов"
           value={searchText}
           onChangeText={(text) => {
             setSearchText(text);
@@ -409,8 +425,8 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
           }}
         />
         {searchText ? (
-          <TouchableOpacity onPress={() => setSearchText('')}>
-            <Ionicons name="close-circle" size={18} color="#999" />
+          <TouchableOpacity onPress={() => setSearchText('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Очистить поиск">
+            <Icon name="close-circle" size={18} color="#999" />
           </TouchableOpacity>
         ) : null}
       </View>
@@ -422,7 +438,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
           activeOpacity={0.9}
         >
           <View style={styles.locationBannerIcon}>
-            <Ionicons name="location-outline" size={18} color="#EC1B23" />
+            <Icon name="location-outline" size={18} color="#EC1B23" />
           </View>
 
           <View style={styles.locationBannerTextWrap}>
@@ -436,6 +452,27 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
         </TouchableOpacity>
       )}
 
+      <View style={styles.viewSwitcher}>
+        <TouchableOpacity
+          style={[styles.viewSwitchButton, viewMode === 'list' && styles.viewSwitchActive]}
+          onPress={() => setViewMode('list')}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
+          accessibilityLabel="Список"
+        >
+          <Icon name="list-outline" size={18} color={viewMode === 'list' ? '#fff' : '#555'} />
+          <Text style={[styles.viewSwitchText, viewMode === 'list' && styles.viewSwitchTextActive]}>Список</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.viewSwitchButton, viewMode === 'map' && styles.viewSwitchActive]}
+          onPress={() => setViewMode('map')}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button"
+          accessibilityLabel="Карта"
+        >
+          <Icon name="map-outline" size={18} color={viewMode === 'map' ? '#fff' : '#555'} />
+          <Text style={[styles.viewSwitchText, viewMode === 'map' && styles.viewSwitchTextActive]}>Карта</Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Active Filters Summary */}
       {activeFiltersCount > 0 && (
         <View style={styles.activeFiltersSummary}>
@@ -448,18 +485,49 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
         </View>
       )}
 
-      {/* Specialists List */}
-      <FlatList
-        data={specialists}
-        renderItem={renderSpecialistCard}
-        keyExtractor={(item) => item._id}
-        ListEmptyComponent={renderEmptyList}
-        ListFooterComponent={renderFooter}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-      />
+      {viewMode === 'list' ? (
+        <FlatList
+          data={specialists}
+          renderItem={renderSpecialistCard}
+          keyExtractor={(item) => item._id}
+          ListEmptyComponent={renderEmptyList}
+          ListFooterComponent={renderFooter}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      ) : (
+        <View style={styles.specialistMapArea}>
+          {specialists.some((specialist) => specialist.latitude && specialist.longitude) ? (
+            <SpecialistMap
+              specialists={specialists.filter((specialist) => specialist.latitude && specialist.longitude)}
+              loading={loading}
+              onSelect={setSelectedSpecialist}
+            />
+          ) : (
+            <View style={styles.mapEmpty}>
+              <Icon name="location-outline" size={48} color="#DDD" />
+              <Text style={styles.emptyTitle}>Нет специалистов с координатами</Text>
+            </View>
+          )}
+          {selectedSpecialist && (
+            <View style={styles.selectedSpecialistCard}>
+              <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" style={styles.closeSelected} onPress={() => setSelectedSpecialist(null)}>
+                <Icon name="close" size={20} color="#666" />
+              </TouchableOpacity>
+              <Text style={styles.selectedSpecialistName}>{selectedSpecialist.name} {selectedSpecialist.surname || ''}</Text>
+              {selectedSpecialist.about ? <Text style={styles.selectedSpecialistAbout} numberOfLines={2}>{selectedSpecialist.about}</Text> : null}
+              <View style={styles.selectedSpecialistFooter}>
+                <Text style={styles.selectedSpecialistPrice}>{selectedSpecialist.minPrice > 0 ? `${selectedSpecialist.minPrice} ₸` : 'Цена по договоренности'}</Text>
+                <TouchableOpacity style={styles.selectedSpecialistButton} onPress={() => handleViewProfile(selectedSpecialist._id, selectedSpecialist.name)}>
+                  <Text style={styles.selectedSpecialistButtonText}>Профиль</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+        </View>
+      )}
 
       {/* Filter Modal */}
       <Modal
@@ -469,8 +537,8 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
       >
         <SafeAreaView style={styles.modal}>
           <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
-              <Ionicons name="close" size={28} color="#000" />
+            <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={() => setFilterModalVisible(false)}>
+              <Icon name="close" size={28} color="#000" />
             </TouchableOpacity>
             <Text style={styles.modalTitle}>Фильтры</Text>
             <TouchableOpacity onPress={clearAllFilters}>
@@ -478,11 +546,11 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.modalContent}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.modalContent}>
             {/* City Filter */}
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>Город</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}>
                 {cities.map(city => (
                   <TouchableOpacity
                     key={city.id}
@@ -633,7 +701,10 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
       {/* Location Permission Modal */}
       <LocationPermissionModal 
         visible={showLocationModal}
-        onLocationReceived={(location) => setUserLocation(location)}
+        onLocationReceived={(location) => {
+          setUserLocation(location);
+          setShowLocationModal(false);
+        }}
         onClose={() => setShowLocationModal(false)}
         isSpecialist={false}
       />
@@ -646,8 +717,8 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
       >
         <SafeAreaView style={styles.modal}>
           <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={() => setSortModalVisible(false)}>
-              <Ionicons name="close" size={28} color="#000" />
+            <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={() => setSortModalVisible(false)}>
+              <Icon name="close" size={28} color="#000" />
             </TouchableOpacity>
             <Text style={styles.modalTitle}>Сортировка</Text>
             <View style={{ width: 60 }} />
@@ -740,6 +811,8 @@ const styles = StyleSheet.create({
     height: 40,
   },
   searchInput: {
+    minHeight: 44,
+    paddingVertical: 10,
     flex: 1,
     marginHorizontal: 8,
     fontSize: 14,
@@ -814,6 +887,45 @@ const styles = StyleSheet.create({
     color: '#EC1B23',
     fontWeight: '600',
   },
+  viewSwitcher: {
+    flexDirection: 'row',
+    marginHorizontal: 12,
+    marginBottom: 8,
+    padding: 3,
+    borderRadius: 10,
+    backgroundColor: '#E9E9E9',
+  },
+  viewSwitchButton: {
+    flex: 1,
+    height: 38,
+    borderRadius: 8,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
+  viewSwitchActive: { backgroundColor: '#EC1B23' },
+  viewSwitchText: { color: '#555', fontWeight: '600' },
+  viewSwitchTextActive: { color: '#FFF' },
+  specialistMapArea: { flex: 1, position: 'relative' },
+  mapEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  selectedSpecialistCard: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    backgroundColor: '#FFF',
+    borderRadius: 14,
+    padding: 14,
+    elevation: 5,
+  },
+  closeSelected: { position: 'absolute', right: 8, top: 8, padding: 4, zIndex: 2 },
+  selectedSpecialistName: { paddingRight: 24, fontSize: 16, fontWeight: '800', color: '#111' },
+  selectedSpecialistAbout: { marginTop: 6, fontSize: 13, color: '#666' },
+  selectedSpecialistFooter: { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  selectedSpecialistPrice: { color: '#EC1B23', fontWeight: '800' },
+  selectedSpecialistButton: { backgroundColor: '#EC1B23', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 9 },
+  selectedSpecialistButtonText: { color: '#FFF', fontWeight: '700' },
   specialistCard: {
     backgroundColor: '#FFF',
     marginHorizontal: 12,

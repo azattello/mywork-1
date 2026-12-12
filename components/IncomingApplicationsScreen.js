@@ -11,12 +11,29 @@ import {
   RefreshControl,
   Image,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
+import { addNotificationHandler } from '../utils/socketService';
 import SearchFilterBar from './SearchFilterBar';
 import { Toast } from '../utils/ToastManager';
 import { SkeletonCard } from './SkeletonLoader';
+
+const createDemoApplication = () => ({
+  _id: 'demo-incoming-application',
+  demoMode: true,
+  title: 'Пример входящего предложения',
+  info: 'Демо-карточка для проверки входящих и перехода в чат.',
+  mode: 'proposal',
+  status: 'open',
+  createdAt: new Date().toISOString(),
+  user: {
+    _id: 'demo-client',
+    name: 'Алия',
+    surname: 'Заказчик',
+    city: 'Астана',
+  },
+});
 
 const IncomingApplicationsScreen = ({ navigation }) => {
   const [applications, setApplications] = useState([]);
@@ -28,36 +45,57 @@ const IncomingApplicationsScreen = ({ navigation }) => {
 
   useEffect(() => {
     loadApplications();
+    return addNotificationHandler(() => loadApplications(false));
   }, []);
 
-  const loadApplications = async () => {
+  const loadApplications = async (showLoader = true) => {
     try {
-      setLoading(true);
+      if (showLoader) setLoading(true);
       const userStr = await AsyncStorage.getItem('@currentUser');
-      if (userStr) {
-        const user = JSON.parse(userStr);
-        setCurrentUser(user);
+      let user = userStr ? JSON.parse(userStr) : null;
+      let specialistId = user?._id || user?.id || user?.userId;
 
-        const response = await apiClient.get(`/api/applications/specialist/${user._id}`);
-        const apps = response?.data?.data || response?.data || [];
-        if (Array.isArray(apps)) {
-          setApplications(apps);
-          setFilteredApps(apps);
-        }
+      if (!specialistId) {
+        const currentUserResponse = await apiClient.get('/api/users/me');
+        user = currentUserResponse?.data?.data || currentUserResponse?.data || null;
+        specialistId = user?._id || user?.id || user?.userId;
       }
+
+      if (!specialistId) {
+        throw new Error('Не удалось определить ID специалиста');
+      }
+
+      const normalizedUser = { ...user, _id: specialistId };
+      setCurrentUser(normalizedUser);
+
+      const response = await apiClient.get(`/api/applications/specialist/${specialistId}`);
+      const apps = response?.data?.data || response?.data || [];
+      if (!Array.isArray(apps)) {
+        throw new Error('Сервер вернул неверный формат входящих предложений');
+      }
+      const visibleApps = apps.length > 0 || !__DEV__ ? apps : [createDemoApplication()];
+      setApplications(visibleApps);
+      setFilteredApps(visibleApps);
+      return true;
     } catch (error) {
       console.error('Error loading applications:', error);
       Toast.error('Не удалось загрузить предложения');
+      const demoApplications = __DEV__ ? [createDemoApplication()] : [];
+      setApplications(demoApplications);
+      setFilteredApps(demoApplications);
+      return false;
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   };
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadApplications();
-    setRefreshing(false);
-    Toast.success('Обновлено');
+    try {
+      if (await loadApplications(false)) Toast.success('Обновлено');
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleSearch = (text) => {
@@ -125,10 +163,37 @@ const IncomingApplicationsScreen = ({ navigation }) => {
   };
 
   const handleOpenChat = (application) => {
+    if (application.demoMode) {
+      const currentUserId = String(currentUser?._id || currentUser?.id || 'demo-current-user');
+      const otherUserId = application.user?._id || 'demo-client';
+      navigation.navigate('ChatScreen', {
+        demoMode: true,
+        conversationId: 'demo-incoming-conversation',
+        otherUserId,
+        otherUserName: `${application.user?.name || 'Демо'} ${application.user?.surname || 'заказчик'}`,
+        demoMessages: [
+          {
+            _id: 'demo-incoming-message',
+            from: otherUserId,
+            to: currentUserId,
+            text: 'Здравствуйте! Это пример переписки из демо-предложения.',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      });
+      return;
+    }
+
+    const otherUserId = application.user?._id || application.user?.id || application.user;
+    if (!otherUserId) {
+      Toast.warning('Не удалось определить заказчика');
+      return;
+    }
+
     navigation.navigate('ChatScreen', {
       conversationId: null,
-      otherUserId: application.user._id,
-      otherUserName: `${application.user.surname} ${application.user.name}`,
+      otherUserId,
+      otherUserName: `${application.user?.surname || ''} ${application.user?.name || ''}`.trim() || 'Заказчик',
       applicationId: application._id,
       applicationTitle: application?.title || 'Заявка',
     });
@@ -174,28 +239,28 @@ const IncomingApplicationsScreen = ({ navigation }) => {
       <View style={styles.applicationCard}>
         {/* Customer info */}
         <View style={styles.customerSection}>
-          {item.user.avatar ? (
-            <Image source={{ uri: item.user.avatar }} style={styles.avatar} />
+          {item.user?.avatar ? (
+          <Image source={{ uri: item.user.avatar }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarPlaceholder]}>
-              <Ionicons name="person" size={24} color="#999" />
+              <Icon name="person" size={24} color="#999" />
             </View>
           )}
           <View style={styles.customerInfo}>
             <Text style={styles.customerName}>
-              {item.user.surname} {item.user.name}
+              {item.user?.surname} {item.user?.name}
             </Text>
-            {item.user.city && (
+            {item.user?.city && (
               <Text style={styles.customerCity}>📍 {typeof item.user.city === 'string' ? item.user.city : item.user.city.name}</Text>
             )}
           </View>
           <View
             style={[
               styles.statusBadge,
-              { backgroundColor: getStatusColor(item.status) },
+              { backgroundColor: item.cancelledAt ? '#F44336' : getStatusColor(item.status) },
             ]}
           >
-            <Text style={styles.statusText}>{getStatusLabel(item.status)}</Text>
+            <Text style={styles.statusText}>{item.cancelledAt ? 'Отменено' : getStatusLabel(item.status)}</Text>
           </View>
         </View>
 
@@ -220,20 +285,28 @@ const IncomingApplicationsScreen = ({ navigation }) => {
         </Text>
 
         {/* Actions */}
-        {canConfirm ? (
+        {item.demoMode ? (
+          <TouchableOpacity
+            style={[styles.button, styles.chatButton]}
+            onPress={() => handleOpenChat(item)}
+          >
+            <Icon name="chatbubble-outline" size={18} color="#EC1B23" />
+            <Text style={styles.chatButtonText}>Открыть демо-чат</Text>
+          </TouchableOpacity>
+        ) : canConfirm ? (
           <View style={styles.actionButtons}>
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Отклонить"
               style={[styles.button, styles.rejectButton]}
               onPress={() => handleReject(item)}
             >
-              <Ionicons name="close" size={18} color="#999" />
+              <Icon name="close" size={18} color="#999" />
               <Text style={styles.rejectButtonText}>Отклонить</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.button, styles.acceptButton]}
               onPress={() => handleAccept(item)}
             >
-              <Ionicons name="checkmark" size={18} color="#fff" />
+              <Icon name="checkmark" size={18} color="#fff" />
               <Text style={styles.acceptButtonText}>Принять</Text>
             </TouchableOpacity>
           </View>
@@ -242,7 +315,7 @@ const IncomingApplicationsScreen = ({ navigation }) => {
             style={[styles.button, styles.chatButton]}
             onPress={() => handleOpenChat(item)}
           >
-            <Ionicons name="chatbubble-outline" size={18} color="#EC1B23" />
+            <Icon name="chatbubble-outline" size={18} color="#EC1B23" />
             <Text style={styles.chatButtonText}>Открыть чат</Text>
           </TouchableOpacity>
         )}
@@ -252,7 +325,7 @@ const IncomingApplicationsScreen = ({ navigation }) => {
 
   const renderEmptyList = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="mail-outline" size={64} color="#DDD" />
+      <Icon name="mail-outline" size={64} color="#DDD" />
       <Text style={styles.emptyTitle}>Нет входящих предложений</Text>
       <Text style={styles.emptyText}>
         Когда заказчики отправят вам предложения, они появятся здесь

@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import {View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import Collapsible from 'react-native-collapsible';
@@ -63,24 +63,24 @@ export default function CommMode({navigation}) {
             <View>
                 <Text style={styles.titleContact}>Способ связи</Text>
                 <TouchableOpacity style={styles.contactContainer} onPress={() => toggleSection('section1')}>
-                  <Ionicons size={30} color={'#999696'} name="chatbubbles-outline"></Ionicons>
+                  <Icon size={30} color={'#999696'} name="chatbubbles-outline"></Icon>
                   <Text style={styles.titleGeo}>{sectionModComm}</Text>
-                  <Ionicons size={30} color={'#999696'} name={section1 === false ? "chevron-forward-outline" : "chevron-down-outline" }></Ionicons>
+                  <Icon size={30} color={'#999696'} name={section1 === false ? "chevron-forward-outline" : "chevron-down-outline" }></Icon>
                 </TouchableOpacity>
 
                 <Collapsible collapsed={!section1}>
                     <View style={styles.commOptionWrapper}>
                         <TouchableOpacity style={styles.commOption} onPress={mod1}> 
                             <Text>Написать сообщение</Text>
-                            <Ionicons size={25} color={'#999696'} name="chatbubbles-outline"></Ionicons>
+                            <Icon size={25} color={'#999696'} name="chatbubbles-outline"></Icon>
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.commOption} onPress={mod2}> 
                             <Text>Позвонить</Text>
-                            <Ionicons size={25} color={'#999696'} name="call-outline"></Ionicons>
+                            <Icon size={25} color={'#999696'} name="call-outline"></Icon>
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.commOption} onPress={mod3}> 
                             <Text>Whats'App</Text>
-                            <Ionicons size={25} color={'#999696'} name="logo-whatsapp"></Ionicons>
+                            <Icon size={25} color={'#999696'} name="logo-whatsapp"></Icon>
                         </TouchableOpacity>
                   
                     </View>

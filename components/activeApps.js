@@ -10,10 +10,10 @@ import {
   Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 import { Toast } from '../utils/ToastManager';
-import { addNotificationHandler, removeNotificationHandler } from '../utils/socketService';
+import { addNotificationHandler } from '../utils/socketService';
 
 const SkeletonCard = () => (
   <View style={styles.skeletonCard}>
@@ -42,16 +42,12 @@ export default function ActiveApps({ navigation }) {
     const handleNotification = (notifData) => {
       console.log('Notification received in activeApps:', notifData);
       // Reload applications to get updated response counts
-      if (notifData && (notifData.type === 'response' || notifData.applicationId)) {
+      if (notifData && notifData.data?.applicationId) {
         loadApplications();
       }
     };
 
-    const unsubscribe = addNotificationHandler(handleNotification);
-
-    return () => {
-      if (unsubscribe) unsubscribe();
-    };
+    return addNotificationHandler(handleNotification);
   }, []);
 
   const loadCurrentUser = async () => {
@@ -164,14 +160,14 @@ export default function ActiveApps({ navigation }) {
           <View style={styles.detailsSection}>
             {cityName && (
               <View style={styles.detail}>
-                <Ionicons name="location-outline" size={14} color="#666" />
+                <Icon name="location-outline" size={14} color="#666" />
                 <Text style={styles.detailText} numberOfLines={1}>{cityName}</Text>
               </View>
             )}
 
             {item.workMode && (
               <View style={styles.detail}>
-                <Ionicons
+                <Icon
                   name={item.workMode === 'online' ? 'globe-outline' : 'briefcase-outline'}
                   size={14}
                   color="#666"
@@ -184,7 +180,7 @@ export default function ActiveApps({ navigation }) {
 
             {item.deadline && (
               <View style={styles.detail}>
-                <Ionicons name="calendar-outline" size={14} color="#666" />
+                <Icon name="calendar-outline" size={14} color="#666" />
                 <Text style={styles.detailText} numberOfLines={1}>
                   {new Date(item.deadline).toLocaleDateString('ru-RU')}
                 </Text>
@@ -211,7 +207,7 @@ export default function ActiveApps({ navigation }) {
             style={styles.responsesBtn}
             onPress={() => openResponses(item)}
           >
-            <Ionicons name="eye-outline" size={14} color="#EC1B23" />
+            <Icon name="eye-outline" size={14} color="#EC1B23" />
             <Text style={styles.responsesBtnText}>
               Отклики ({item.responses?.length || 0})
             </Text>
@@ -234,7 +230,7 @@ export default function ActiveApps({ navigation }) {
   if (!filteredApps || filteredApps.length === 0) {
     return (
       <View style={styles.empty}>
-        <Ionicons name="document-outline" size={48} color="#ccc" />
+        <Icon name="document-outline" size={48} color="#ccc" />
         <Text style={styles.emptyTitle}>Нет активных заказов</Text>
         <Text style={styles.emptySub}>Создайте новый заказ, чтобы начать</Text>
       </View>

@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, FlatList, RefreshControl, ActivityIndicator, Alert } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import { useNavigation } from '@react-navigation/native';
@@ -113,14 +113,14 @@ export default function NoActiveApps({ navigation }) {
 
       {item.city && (
         <View style={styles.infoRow}>
-          <Ionicons name="location-outline" size={14} color="#666" />
+          <Icon name="location-outline" size={14} color="#666" />
           <Text style={styles.infoText}>{(item.city && (item.city.name || item.city))}</Text>
         </View>
       )}
 
       {item.currentSpecialist && (
         <View style={styles.specialistSection}>
-          <Ionicons name="person-circle" size={24} color="#EC1B23" />
+          <Icon name="person-circle" size={24} color="#EC1B23" />
           <View style={{ marginLeft: 10, flex: 1 }}>
             <Text style={styles.specialistName} numberOfLines={1}>
               {item.currentSpecialist.surname} {item.currentSpecialist.name}
@@ -133,7 +133,7 @@ export default function NoActiveApps({ navigation }) {
         <View style={styles.reviewBox}>
           <View style={styles.ratingStars}>
             {[...Array(5)].map((_, i) => (
-              <Ionicons
+              <Icon
                 key={i}
                 name={i < item.review.rating ? 'star' : 'star-outline'}
                 size={14}
@@ -147,7 +147,7 @@ export default function NoActiveApps({ navigation }) {
 
       <View style={styles.footer}>
         <View style={styles.dateContainer}>
-          <Ionicons name="calendar-outline" size={14} color="#666" />
+          <Icon name="calendar-outline" size={14} color="#666" />
           <Text style={styles.dateText}>
             {new Date(item.createdAt).toLocaleDateString('ru-RU')}
           </Text>
@@ -157,7 +157,7 @@ export default function NoActiveApps({ navigation }) {
           style={styles.responseButton}
           onPress={() => handleViewResponses(item)}
         >
-          <Ionicons name="eye-outline" size={14} color="#EC1B23" />
+          <Icon name="eye-outline" size={14} color="#EC1B23" />
           <Text style={styles.responseButtonText}>Отклики</Text>
         </TouchableOpacity>
       </View>
@@ -175,7 +175,7 @@ export default function NoActiveApps({ navigation }) {
   if (data.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="checkmark-done-outline" size={48} color="#ccc" />
+        <Icon name="checkmark-done-outline" size={48} color="#ccc" />
         <Text style={styles.emptyText}>Нет завершенных заказов</Text>
         <Text style={styles.emptySubtext}>Ваши завершенные заказы появятся здесь</Text>
       </View>

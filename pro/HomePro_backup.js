@@ -12,7 +12,7 @@ import {
   FlatList,
   Dimensions,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from '../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import { Toast } from '../utils/ToastManager';
@@ -75,7 +75,7 @@ export default function HomePro({ navigation }) {
       activeOpacity={0.7}
     >
       <View style={styles.categoryIconContainer}>
-        <Ionicons name="briefcase" size={40} color="#EC1B23" />
+        <Icon name="briefcase" size={40} color="#EC1B23" />
       </View>
       <Text style={styles.categoryName} numberOfLines={2}>
         {item.name}
@@ -96,7 +96,7 @@ export default function HomePro({ navigation }) {
         {/* Search Bar */}
         <View style={styles.searchSection}>
           <View style={styles.searchContainer}>
-            <Ionicons size={20} color="#999" name="search-outline" />
+            <Icon size={20} color="#999" name="search-outline" />
             <TextInput
               style={styles.searchInput}
               placeholder="Поиск заказов..."
@@ -107,7 +107,7 @@ export default function HomePro({ navigation }) {
             />
             {searchText.length > 0 && (
               <TouchableOpacity onPress={() => setSearchText('')}>
-                <Ionicons size={20} color="#999" name="close-circle" />
+                <Icon size={20} color="#999" name="close-circle" />
               </TouchableOpacity>
             )}
           </View>
@@ -119,7 +119,7 @@ export default function HomePro({ navigation }) {
             style={[styles.actionButton, styles.actionPrimary]}
             onPress={handleViewFeed}
           >
-            <Ionicons size={24} color="#fff" name="flash-outline" />
+            <Icon size={24} color="#fff" name="flash-outline" />
             <Text style={styles.actionButtonText}>Лента заказов</Text>
           </TouchableOpacity>
 
@@ -127,7 +127,7 @@ export default function HomePro({ navigation }) {
             style={[styles.actionButton, styles.actionSecondary]}
             onPress={handleViewIncoming}
           >
-            <Ionicons size={24} color="#EC1B23" name="inbox-outline" />
+            <Icon size={24} color="#EC1B23" name="inbox-outline" />
             <Text style={styles.actionButtonTextSecond}>Входящие</Text>
           </TouchableOpacity>
 
@@ -135,7 +135,7 @@ export default function HomePro({ navigation }) {
             style={[styles.actionButton, styles.actionTertiary]}
             onPress={handleViewChats}
           >
-            <Ionicons size={24} color="#EC1B23" name="chatbubbles-outline" />
+            <Icon size={24} color="#EC1B23" name="chatbubbles-outline" />
             <Text style={styles.actionButtonTextSecond}>Чаты</Text>
           </TouchableOpacity>
         </View>
@@ -167,7 +167,7 @@ export default function HomePro({ navigation }) {
         {/* Info Section */}
         <View style={styles.infoSection}>
           <View style={styles.infoCard}>
-            <Ionicons name="star" size={32} color="#FFC107" />
+            <Icon name="star" size={32} color="#FFC107" />
             <Text style={styles.infoTitle}>Лучшие предложения</Text>
             <Text style={styles.infoText}>
               Получай заказы, которые соответствуют твоим навыкам и опыту
@@ -175,7 +175,7 @@ export default function HomePro({ navigation }) {
           </View>
 
           <View style={styles.infoCard}>
-            <Ionicons name="shield-checkmark" size={32} color="#4CAF50" />
+            <Icon name="shield-checkmark" size={32} color="#4CAF50" />
             <Text style={styles.infoTitle}>Защита сделок</Text>
             <Text style={styles.infoText}>
               Безопасное общение и платежи через MyWork
@@ -227,6 +227,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   searchInput: {
+    minHeight: 44,
+    paddingVertical: 10,
     flex: 1,
     marginLeft: 8,
     marginRight: 8,

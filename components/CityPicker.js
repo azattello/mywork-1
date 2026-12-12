@@ -207,6 +207,8 @@ const styles = StyleSheet.create({
     borderBottomColor: '#eee',
   },
   searchInput: {
+    minHeight: 44,
+    paddingVertical: 10,
     backgroundColor: '#f5f5f5',
     borderRadius: 8,
     paddingHorizontal: 12,

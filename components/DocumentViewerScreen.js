@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 
 const DOCUMENTS = {
   policy: {
@@ -93,18 +93,23 @@ const DOCUMENTS = {
 
 1. ЧТО ПРОИЗОЙДЕТ ПРИ УДАЛЕНИИ?
 При удалении аккаунта будут удалены:
-- Все ваши персональные данные
-- История заказов и откликов
-- Сообщения в чатах
+- Ваши персональные данные: телефон, имя, фото, документы и портфолио
+- Открытые заявки и отклики
+- Ваши сообщения в чатах
 - Отзывы, оставленные вами
 - Загруженные файлы и фотографии
 
 2. ЧТО НЕ БУДЕТ УДАЛЕНО
 Не будут удалены:
+- Завершённые заказы: они останутся у второй стороны с подписью «Удалённый пользователь», без адреса и фотографий
+- Сообщения, которые вам отправили другие пользователи
+- Жалобы
 - Отзывы, оставленные другими пользователями о вас
 - История платежей (в целях налогообложения и аудита)
 
 3. КАК УДАЛИТЬ АККАУНТ
+Если у вас есть заказ в работе, сначала завершите или отмените его.
+
 Способ 1: Через приложение
 - Перейдите в профиль
 - Откройте Настройки
@@ -118,7 +123,7 @@ const DOCUMENTS = {
 - Мы обработаем запрос в течение 7 рабочих дней
 
 4. ВОССТАНОВЛЕНИЕ
-После удаления аккаунт не может быть восстановлен. Вы сможете создать новый аккаунт через 30 дней.
+После удаления аккаунт не может быть восстановлен. Номер телефона освобождается, и вы сможете создать новый аккаунт.
 
 5. ФИНАЛЬНЫЕ БАЛАНСЫ
 Если у вас есть неполученные средства на счете:
@@ -142,8 +147,8 @@ export default function DocumentViewerScreen({ navigation, route }) {
     <SafeAreaView style={s.container}>
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={s.headerTitle}>{doc.title}</Text>
         <View style={{ width: 28 }} />

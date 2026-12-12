@@ -1,8 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import {View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity, FlatList } from 'react-native';
-import { KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { KeyboardAvoidingView, Platform, } from 'react-native';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import apiClient from '../utils/apiClient';
@@ -145,14 +145,13 @@ export default function Add({navigation}) {
         style={{ flex: 1 }}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 140 }}>
               <View style={styles.gidContainer}>
                 <TouchableOpacity style={styles.geoContainer} onPress={cityChois}>
-                  <Ionicons size={30} color={'#999696'} name="location-outline"></Ionicons>
+                  <Icon size={30} color={'#999696'} name="location-outline"></Icon>
                   <Text style={styles.titleGeo}>{selectedCity}</Text>
-                  <Ionicons size={30} color={'#999696'} name="chevron-forward-outline"></Ionicons>
+                  <Icon size={30} color={'#999696'} name="chevron-forward-outline"></Icon>
                 </TouchableOpacity>
               
                 <Mode/>
@@ -163,7 +162,7 @@ export default function Add({navigation}) {
                   <Text style={styles.collapsText}>
                     Репетиторы
                   </Text>
-                  <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>  
+                  <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>  
                 </TouchableOpacity> */}
 
                 <Text style={styles.titleH1}>Заголовок зявки</Text>
@@ -216,7 +215,6 @@ export default function Add({navigation}) {
               </TouchableOpacity>
             </View>
           </View>
-        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

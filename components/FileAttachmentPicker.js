@@ -12,7 +12,7 @@ import {
   FlatList,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 const FileAttachmentPicker = ({ 
@@ -132,7 +132,7 @@ const FileAttachmentPicker = ({
         onPress={() => setShowMenu(!showMenu)}
         disabled={uploading}
       >
-        <Ionicons name="add-circle" size={24} color="#EC1B23" />
+        <Icon name="add-circle" size={24} color="#EC1B23" />
       </TouchableOpacity>
 
       {showMenu && (
@@ -142,7 +142,7 @@ const FileAttachmentPicker = ({
             onPress={handlePickImage}
             disabled={uploading}
           >
-            <Ionicons name="images" size={20} color="#2196F3" />
+            <Icon name="images" size={20} color="#2196F3" />
             <Text style={styles.menuItemText}>Фото из галереи</Text>
           </TouchableOpacity>
 
@@ -151,7 +151,7 @@ const FileAttachmentPicker = ({
             onPress={handleTakePhoto}
             disabled={uploading}
           >
-            <Ionicons name="camera" size={20} color="#4CAF50" />
+            <Icon name="camera" size={20} color="#4CAF50" />
             <Text style={styles.menuItemText}>Сделать фото</Text>
           </TouchableOpacity>
         </View>
@@ -165,12 +165,12 @@ const FileAttachmentPicker = ({
           </View>
 
           <View style={styles.previewButtons}>
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Отменить загрузку"
               style={[styles.previewButton, styles.cancelButton]}
               onPress={cancelUpload}
               disabled={uploading}
             >
-              <Ionicons name="close" size={18} color="#FFF" />
+              <Icon name="close" size={18} color="#FFF" />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -181,7 +181,7 @@ const FileAttachmentPicker = ({
               {uploading ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Ionicons name="cloud-upload" size={18} color="#FFF" />
+                <Icon name="cloud-upload" size={18} color="#FFF" />
               )}
             </TouchableOpacity>
           </View>

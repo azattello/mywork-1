@@ -9,7 +9,7 @@ import {
   SafeAreaView,
   Linking,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 
 const AttachmentViewer = ({ attachment, onClose }) => {
   const isImage = attachment.type === 'image';
@@ -53,12 +53,12 @@ const AttachmentViewer = ({ attachment, onClose }) => {
       >
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.header}>
-            <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={28} color="#FFF" />
+            <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={onClose}>
+              <Icon name="close" size={28} color="#FFF" />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>{attachment.filename}</Text>
             <TouchableOpacity onPress={handleDownload}>
-              <Ionicons name="download" size={24} color="#FFF" />
+              <Icon name="download" size={24} color="#FFF" />
             </TouchableOpacity>
           </View>
 
@@ -83,7 +83,7 @@ const AttachmentViewer = ({ attachment, onClose }) => {
   return (
     <View style={styles.attachmentCard}>
       <View style={styles.iconContainer}>
-        <Ionicons
+        <Icon
           name={getFileIcon()}
           size={32}
           color={isVideo ? '#4CAF50' : '#2196F3'}
@@ -103,7 +103,7 @@ const AttachmentViewer = ({ attachment, onClose }) => {
         style={styles.downloadButton}
         onPress={handleDownload}
       >
-        <Ionicons name="download" size={20} color="#EC1B23" />
+        <Icon name="download" size={20} color="#EC1B23" />
       </TouchableOpacity>
     </View>
   );

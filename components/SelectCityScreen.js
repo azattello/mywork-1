@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { SafeAreaView, View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 export default function SelectCityScreen({ navigation, route }) {
@@ -56,7 +56,7 @@ export default function SelectCityScreen({ navigation, route }) {
           )}
         </View>
         {isSelected && (
-          <Ionicons name="checkmark-circle" size={24} color="#EC1B23" />
+          <Icon name="checkmark-circle" size={24} color="#EC1B23" />
         )}
       </TouchableOpacity>
     );
@@ -73,15 +73,15 @@ export default function SelectCityScreen({ navigation, route }) {
   return (
     <SafeAreaView style={s.wrapper}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={s.title}>Выбрать город</Text>
         <View style={{ width: 28 }} />
       </View>
 
       <View style={s.searchContainer}>
-        <Ionicons name="search" size={20} color="#999" style={{ marginRight: 8 }} />
+        <Icon name="search" size={20} color="#999" style={{ marginRight: 8 }} />
         <TextInput
           style={s.searchInput}
           placeholder="Поиск города..."
@@ -91,14 +91,14 @@ export default function SelectCityScreen({ navigation, route }) {
         />
         {searchText ? (
           <TouchableOpacity onPress={() => setSearchText('')}>
-            <Ionicons name="close-circle" size={20} color="#999" />
+            <Icon name="close-circle" size={20} color="#999" />
           </TouchableOpacity>
         ) : null}
       </View>
 
       {filteredCities.length === 0 ? (
         <View style={s.emptyContainer}>
-          <Ionicons name="search" size={48} color="#ccc" />
+          <Icon name="search" size={48} color="#ccc" />
           <Text style={s.emptyText}>Города не найдены</Text>
         </View>
       ) : (
@@ -141,6 +141,8 @@ const s = StyleSheet.create({
     borderColor: '#ddd',
   },
   searchInput: {
+    minHeight: 44,
+    paddingVertical: 10,
     flex: 1,
     fontSize: 14,
     color: '#333',

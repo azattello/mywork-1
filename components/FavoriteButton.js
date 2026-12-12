@@ -5,7 +5,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 const FavoriteButton = ({ specialistId, size = 24, onToggle }) => {
@@ -85,7 +85,7 @@ const FavoriteButton = ({ specialistId, size = 24, onToggle }) => {
       onPress={handleToggleFavorite}
       disabled={loading}
     >
-      <Ionicons
+      <Icon
         name={isFavorite ? 'heart' : 'heart-outline'}
         size={size}
         color={isFavorite ? '#EC1B23' : '#999'}

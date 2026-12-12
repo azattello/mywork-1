@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, Animated, Dimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Animated, Dimensions, Platform } from 'react-native';
+import Icon from '../components/Icon';
 
 // Global toast instance holder
 let toastRef = null;
@@ -80,7 +80,7 @@ const ToastContainer = React.forwardRef((props, ref) => {
       ]}
     >
       <View style={[styles.toast, { backgroundColor: config.bg }]}>
-        <Ionicons name={config.icon} size={20} color="#fff" style={styles.icon} />
+        <Icon name={config.icon} size={20} color="#fff" style={styles.icon} />
         <Text style={styles.message} numberOfLines={2}>
           {currentToast.message}
         </Text>
@@ -91,7 +91,8 @@ const ToastContainer = React.forwardRef((props, ref) => {
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
+    // На web прокручивается вся страница, absolute уезжает вместе с ней
+    position: Platform.OS === 'web' ? 'fixed' : 'absolute',
     top: 50,
     left: 0,
     right: 0,

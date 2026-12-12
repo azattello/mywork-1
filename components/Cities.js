@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 
@@ -66,7 +66,7 @@ export default function Cities({navigation}) {
    
     <View style={styles.header}>
       <View style={styles.inputContainer}>
-        <Ionicons size={25} color={'#ABABAB'} name="search-outline"></Ionicons>
+        <Icon size={25} color={'#ABABAB'} name="search-outline"></Icon>
         <TextInput
           style={styles.input}
           placeholder="Поиск городов"

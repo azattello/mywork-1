@@ -10,8 +10,9 @@ import {
   RefreshControl,
   Alert,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
+import { addNotificationHandler } from '../utils/socketService';
 
 const NotificationsScreen = ({ navigation }) => {
   const [notifications, setNotifications] = useState([]);
@@ -25,12 +26,17 @@ const NotificationsScreen = ({ navigation }) => {
       loadUnreadCount();
     }, 10000); // Check unread count every 10 seconds
 
-    return () => clearInterval(interval);
+    const unsubscribe = addNotificationHandler(() => loadNotifications(false));
+
+    return () => {
+      clearInterval(interval);
+      unsubscribe();
+    };
   }, []);
 
-  const loadNotifications = async () => {
+  const loadNotifications = async (showLoader = true) => {
     try {
-      setLoading(true);
+      if (showLoader) setLoading(true);
       const res = await apiClient.get('/api/notifications');
       const notifs = res?.data?.data || res?.data || [];
       if (Array.isArray(notifs)) {
@@ -40,7 +46,7 @@ const NotificationsScreen = ({ navigation }) => {
     } catch (error) {
       console.error('Error loading notifications:', error);
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   };
 
@@ -145,7 +151,7 @@ const NotificationsScreen = ({ navigation }) => {
       onPress={() => handleNotificationPress(item)}
     >
       <View style={[styles.iconContainer, { backgroundColor: getNotificationColor(item.type) }]}>
-        <Ionicons name={getNotificationIcon(item.type)} size={20} color="#fff" />
+        <Icon name={getNotificationIcon(item.type)} size={20} color="#fff" />
       </View>
 
       <View style={styles.content}>
@@ -161,11 +167,11 @@ const NotificationsScreen = ({ navigation }) => {
         </Text>
       </View>
 
-      <TouchableOpacity
+      <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Удалить"
         style={styles.deleteButton}
         onPress={() => handleDelete(item._id)}
       >
-        <Ionicons name="close" size={18} color="#999" />
+        <Icon name="close" size={18} color="#999" />
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -194,7 +200,7 @@ const NotificationsScreen = ({ navigation }) => {
         </View>
       ) : notifications.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Ionicons name="notifications-outline" size={48} color="#DDD" />
+          <Icon name="notifications-outline" size={48} color="#DDD" />
           <Text style={styles.emptyText}>Нет уведомлений</Text>
         </View>
       ) : (

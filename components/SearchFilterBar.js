@@ -8,7 +8,7 @@ import {
   ScrollView,
   Animated,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 
 const SearchFilterBar = ({
   onSearch,
@@ -50,17 +50,17 @@ const SearchFilterBar = ({
     <View style={styles.container}>
       {/* Search Bar */}
       <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color="#999" style={styles.searchIcon} />
+        <Icon name="search" size={18} color="#999" style={styles.searchIcon} />
         <TextInput
           style={styles.input}
           placeholder={placeholder}
-          placeholderTextColor="#999"
+          placeholderTextColor="#757575"
           value={searchText}
           onChangeText={handleSearch}
         />
         {searchText ? (
           <TouchableOpacity onPress={() => handleSearch('')}>
-            <Ionicons name="close-circle" size={18} color="#999" />
+            <Icon name="close-circle" size={18} color="#999" />
           </TouchableOpacity>
         ) : null}
       </View>
@@ -71,7 +71,7 @@ const SearchFilterBar = ({
           style={styles.filterButton}
           onPress={() => setExpandFilters(!expandFilters)}
         >
-          <Ionicons name="filter" size={18} color="#EC1B23" />
+          <Icon name="filter" size={18} color="#EC1B23" />
           {activeCount > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{activeCount}</Text>
@@ -91,7 +91,7 @@ const SearchFilterBar = ({
               </TouchableOpacity>
             )}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}>
             {filters.map((filter) => (
               <TouchableOpacity
                 key={filter.id}
@@ -101,7 +101,7 @@ const SearchFilterBar = ({
                 ]}
                 onPress={() => handleFilterToggle(filter.id)}
               >
-                <Ionicons
+                <Icon
                   name={activeFilters[filter.id] ? 'checkmark-circle' : 'ellipse-outline'}
                   size={16}
                   color={activeFilters[filter.id] ? '#EC1B23' : '#999'}
@@ -146,6 +146,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minHeight: 44,
+    paddingVertical: 10,
     fontSize: 14,
     color: '#000',
     paddingVertical: 0,

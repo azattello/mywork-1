@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 const PhotoUploader = ({ 
@@ -146,7 +146,7 @@ const PhotoUploader = ({
                 style={styles.removeButton}
                 onPress={() => removePhoto(index)}
               >
-                <Ionicons name="close-circle" size={24} color="#FF4444" />
+                <Icon name="close-circle" size={24} color="#FF4444" />
               </TouchableOpacity>
             </View>
           ))}
@@ -159,7 +159,7 @@ const PhotoUploader = ({
           onPress={pickImage}
           disabled={uploading}
         >
-          <Ionicons name="images" size={20} color="#FFF" />
+          <Icon name="images" size={20} color="#FFF" />
           <Text style={styles.buttonText}>Галерея</Text>
         </TouchableOpacity>
 
@@ -168,7 +168,7 @@ const PhotoUploader = ({
           onPress={pickFromCamera}
           disabled={uploading}
         >
-          <Ionicons name="camera" size={20} color="#FFF" />
+          <Icon name="camera" size={20} color="#FFF" />
           <Text style={styles.buttonText}>Камера</Text>
         </TouchableOpacity>
 
@@ -182,7 +182,7 @@ const PhotoUploader = ({
               <ActivityIndicator size="small" color="#FFF" />
             ) : (
               <>
-                <Ionicons name="cloud-upload" size={20} color="#FFF" />
+                <Icon name="cloud-upload" size={20} color="#FFF" />
                 <Text style={styles.buttonText}>Загрузить</Text>
               </>
             )}

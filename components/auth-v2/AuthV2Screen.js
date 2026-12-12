@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { authV2, saveAuthSession } from './authV2.service';
+import PhoneInput from '../PhoneInput';
+import { toE164Phone } from '../../utils/phone';
 
 const initialForm = { phone: '', password: '', name: '', surname: '', confirmPassword: '' };
 
@@ -35,20 +37,20 @@ export default function AuthV2Screen({ navigation }) {
 
   const submit = async () => {
     resetError();
-    if (!form.phone.trim()) return setError('Введите номер телефона');
+    if (!toE164Phone(form.phone).trim()) return setError('Введите номер телефона');
     setLoading(true);
     try {
       if (mode === 'login') {
-        const result = await authV2.passwordLogin(form.phone, form.password);
+        const result = await authV2.passwordLogin(toE164Phone(form.phone), form.password);
         if (result.data.data.requiresTwoFactor) beginChallenge(result, 'twoFactor');
         else await completeLogin(result.data.data);
       } else if (mode === 'smsLogin') {
-        beginChallenge(await authV2.startSmsLogin(form.phone), 'smsVerify');
+        beginChallenge(await authV2.startSmsLogin(toE164Phone(form.phone)), 'smsVerify');
       } else if (mode === 'register') {
         if (form.password !== form.confirmPassword) throw new Error('Пароли не совпадают');
-        beginChallenge(await authV2.startRegistration({ phone: form.phone, password: form.password, name: form.name, surname: form.surname }), 'registrationVerify');
+        beginChallenge(await authV2.startRegistration({ phone: toE164Phone(form.phone), password: form.password, name: form.name, surname: form.surname }), 'registrationVerify');
       } else if (mode === 'forgot') {
-        beginChallenge(await authV2.startPasswordReset(form.phone), 'resetVerify');
+        beginChallenge(await authV2.startPasswordReset(toE164Phone(form.phone)), 'resetVerify');
       } else if (mode === 'resetVerify') {
         if (!form.password || form.password !== form.confirmPassword) throw new Error('Пароли не совпадают');
         await authV2.completePasswordReset(challenge.challengeId, otp, form.password);
@@ -81,11 +83,11 @@ export default function AuthV2Screen({ navigation }) {
     if (cooldown || !challenge) return;
     try {
       const request = mode === 'smsVerify'
-        ? authV2.startSmsLogin(form.phone)
+        ? authV2.startSmsLogin(toE164Phone(form.phone))
         : mode === 'registrationVerify'
-          ? authV2.startRegistration({ phone: form.phone, password: form.password, name: form.name, surname: form.surname })
+          ? authV2.startRegistration({ phone: toE164Phone(form.phone), password: form.password, name: form.name, surname: form.surname })
           : mode === 'resetVerify'
-            ? authV2.startPasswordReset(form.phone)
+            ? authV2.startPasswordReset(toE164Phone(form.phone))
             : null;
       if (request) {
         const result = await request;
@@ -118,8 +120,8 @@ export default function AuthV2Screen({ navigation }) {
               </>
             ) : (
               <>
-                {mode === 'register' && <><TextInput style={styles.input} value={form.name} onChangeText={(value) => update('name', value)} placeholder="Имя" /><TextInput style={styles.input} value={form.surname} onChangeText={(value) => update('surname', value)} placeholder="Фамилия" /></>}
-                <TextInput style={styles.input} value={form.phone} onChangeText={(value) => update('phone', value)} placeholder="Номер телефона" keyboardType="phone-pad" />
+                {mode === 'register' && <><TextInput style={styles.input} value={form.name} onChangeText={(value) => update('name', value)} placeholder="Имя" /><TextInput style={styles.input} value={form.surname} onChangeText={(value) => update('surname', value)} placeholder="Фамилия (необязательно)" /></>}
+                <PhoneInput value={form.phone} onChangeDigits={(value) => update('phone', value)} />
                 {['login', 'register'].includes(mode) && <><TextInput style={styles.input} value={form.password} onChangeText={(value) => update('password', value)} placeholder="Пароль" secureTextEntry />{mode === 'register' && <TextInput style={styles.input} value={form.confirmPassword} onChangeText={(value) => update('confirmPassword', value)} placeholder="Повторите пароль" secureTextEntry />}</>}
                 <PrimaryButton text={mode === 'login' ? 'Войти' : mode === 'smsLogin' ? 'Получить код' : mode === 'forgot' ? 'Получить код' : 'Зарегистрироваться'} onPress={submit} loading={loading} />
                 {mode === 'login' && <><TouchableOpacity onPress={() => { resetError(); setMode('smsLogin'); }}><Text style={styles.link}>Войти без пароля по SMS</Text></TouchableOpacity><TouchableOpacity onPress={() => { resetError(); setMode('forgot'); }}><Text style={styles.link}>Забыли пароль?</Text></TouchableOpacity><TouchableOpacity onPress={() => { resetError(); setMode('register'); }}><Text style={styles.link}>Создать аккаунт</Text></TouchableOpacity></>}

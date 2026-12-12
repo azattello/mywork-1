@@ -17,7 +17,7 @@ const Message = () => {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContainer}>
         <View style={styles.header}>
           <Text style={styles.name}>Алмаз</Text>
           <Text style={styles.status}>В сети 18 июль в 09:24</Text>

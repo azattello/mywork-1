@@ -13,7 +13,7 @@ import {
   Image,
   FlatList,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import apiClient from '../utils/apiClient';
@@ -189,8 +189,8 @@ export default function CreateResponseWizard({ route, navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         {/* Header with progress */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={24} color="#333" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={24} color="#333" />
           </TouchableOpacity>
           <View style={styles.progressContainer}>
             <Text style={styles.stepText}>
@@ -224,7 +224,7 @@ export default function CreateResponseWizard({ route, navigation }) {
           </View>
         )}
 
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.content} showsVerticalScrollIndicator={false}>
           {/* STEP 1: Price & Duration */}
           {step === 1 && (
             <View style={styles.stepContent}>
@@ -330,7 +330,7 @@ export default function CreateResponseWizard({ route, navigation }) {
               </View>
 
               <View style={styles.tipsCard}>
-                <Ionicons name="bulb-outline" size={20} color="#FFC107" />
+                <Icon name="bulb-outline" size={20} color="#FFC107" />
                 <Text style={styles.tipsText}>
                   Совет: Напишите конкретно, чем вы отличаетесь. Упомяните опыт, примеры работ, гарантии.
                 </Text>
@@ -346,7 +346,7 @@ export default function CreateResponseWizard({ route, navigation }) {
 
               <View style={styles.experienceCard}>
                 <View style={styles.expRow}>
-                  <Ionicons name="star" size={20} color="#FFD700" />
+                  <Icon name="star" size={20} color="#FFD700" />
                   <View style={styles.expInfo}>
                     <Text style={styles.expLabel}>Рейтинг</Text>
                     <Text style={styles.expValue}>
@@ -357,7 +357,7 @@ export default function CreateResponseWizard({ route, navigation }) {
                 </View>
 
                 <View style={styles.expRow}>
-                  <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+                  <Icon name="checkmark-circle" size={20} color="#4CAF50" />
                   <View style={styles.expInfo}>
                     <Text style={styles.expLabel}>Завершенные заказы</Text>
                     <Text style={styles.expValue}>{user?.completedOrdersCount || 0}</Text>
@@ -365,7 +365,7 @@ export default function CreateResponseWizard({ route, navigation }) {
                 </View>
 
                 <View style={styles.expRow}>
-                  <Ionicons name="person" size={20} color="#2196F3" />
+                  <Icon name="person" size={20} color="#2196F3" />
                   <View style={styles.expInfo}>
                     <Text style={styles.expLabel}>Имя</Text>
                     <Text style={styles.expValue}>{user?.name || 'Не указано'}</Text>
@@ -374,7 +374,7 @@ export default function CreateResponseWizard({ route, navigation }) {
 
                 {user?.description && (
                   <View style={styles.expRow}>
-                    <Ionicons name="document-text" size={20} color="#666" />
+                    <Icon name="document-text" size={20} color="#666" />
                     <View style={styles.expInfo}>
                       <Text style={styles.expLabel}>О себе</Text>
                       <Text style={styles.expValue} numberOfLines={2}>
@@ -389,7 +389,7 @@ export default function CreateResponseWizard({ route, navigation }) {
                 style={styles.editProfileButton}
                 onPress={() => navigation.navigate('EditProfile')}
               >
-                <Ionicons name="pencil" size={16} color="#EC1B23" />
+                <Icon name="pencil" size={16} color="#EC1B23" />
                 <Text style={styles.editProfileText}>Редактировать профиль</Text>
               </TouchableOpacity>
             </View>
@@ -411,11 +411,11 @@ export default function CreateResponseWizard({ route, navigation }) {
                   renderItem={({ item, index }) => (
                     <View style={styles.portfolioPhotoContainer}>
                       <Image source={{ uri: item.uri }} style={styles.portfolioPhoto} />
-                      <TouchableOpacity
+                      <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Удалить"
                         style={styles.removePhotoBtnSmall}
                         onPress={() => removePortfolioPhoto(index)}
                       >
-                        <Ionicons name="close" size={16} color="#fff" />
+                        <Icon name="close" size={16} color="#fff" />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -424,7 +424,7 @@ export default function CreateResponseWizard({ route, navigation }) {
 
               {form.portfolioPhotos.length < 3 && (
                 <TouchableOpacity style={styles.addPortfolioButton} onPress={pickPortfolioPhotos}>
-                  <Ionicons name="add" size={32} color="#EC1B23" />
+                  <Icon name="add" size={32} color="#EC1B23" />
                   <Text style={styles.addPortfolioText}>
                     Добавить фото ({form.portfolioPhotos.length}/3)
                   </Text>
@@ -432,7 +432,7 @@ export default function CreateResponseWizard({ route, navigation }) {
               )}
 
               <View style={styles.tipsCard}>
-                <Ionicons name="bulb-outline" size={20} color="#FFC107" />
+                <Icon name="bulb-outline" size={20} color="#FFC107" />
                 <Text style={styles.tipsText}>
                   Совет: Добавьте яркие примеры своих лучших работ. Это увеличит вероятность принятия предложения.
                 </Text>

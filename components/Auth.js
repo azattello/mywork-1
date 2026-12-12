@@ -1,10 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AppRegistry, TextInput, SafeAreaView, StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from 'react-native';
+import { AppRegistry, TextInput, SafeAreaView, StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, KeyboardAvoidingView, Platform, } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import { Toast } from '../utils/ToastManager';
-import { initializeSocket } from '../utils/socketService';
+import PhoneInput from './PhoneInput';
+import { isValidLocalPhone, toE164Phone } from '../utils/phone';
 
 // UI improvements: logo, clearer error messages, and password visibility toggle
 
@@ -24,13 +25,13 @@ export default function Auth({navigation}) {
 
 	const handleSignIn = async () => {
 	  setError('');
-	  if (!phone || !password) {
-	    Toast.error('Введите телефон и пароль');
+	  if (!isValidLocalPhone(phone) || !password) {
+	    Toast.error('Введите номер телефона и пароль');
 	    return;
 	  }
 	  setLoading(true);
 	  try {
-	    const res = await apiClient.request('post', '/api/auth/login', { phone, password });
+	    const res = await apiClient.request('post', '/api/auth/login', { phone: toE164Phone(phone), password });
 	    if (res.data && res.data.success) {
 	      const { accessToken, refreshToken, user } = res.data.data;
 	      await AsyncStorage.setItem('@accessToken', accessToken);
@@ -38,14 +39,6 @@ export default function Auth({navigation}) {
 	      await AsyncStorage.setItem('@currentUser', JSON.stringify(user));
 	      await AsyncStorage.setItem('@userData', JSON.stringify(user));
 	      await AsyncStorage.setItem('@currentRole', user.role);
-	      
-	      // Initialize socket connection
-	      try {
-	        initializeSocket(user._id);
-	        console.log('Socket initialized for user:', user._id);
-	      } catch (socketErr) {
-	        console.error('Failed to initialize socket:', socketErr);
-	      }
 	      
 	      Toast.success('Добро пожаловать!');
 	      navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
@@ -72,8 +65,7 @@ export default function Auth({navigation}) {
         style={{ flex: 1 }}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             <View style={styles.container}>
               <Image style={styles.logo} source={require('../assets/logo.png')} />
               <Text style={styles.title}>Вход в аккаунт</Text>
@@ -82,36 +74,34 @@ export default function Auth({navigation}) {
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
               <Text style={styles.label}>Номер телефона</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="+77478473737"
-                keyboardType="phone-pad"
-                autoCapitalize="none"
-                onChangeText={(text) => setPhone(text)}
-              />
+              <PhoneInput value={phone} onChangeDigits={setPhone} />
 
               <Text style={styles.label}>Пароль</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Пароль"
+                value={password}
                 secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="go"
+                onSubmitEditing={handleSignIn}
                 onChangeText={(text) => setPassword(text)}
               />
 
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.showPasswordButton}>
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.showPasswordButton} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityRole="button" accessibilityLabel={showPassword ? 'Скрыть пароль' : 'Показать пароль'}>
                 <Text style={styles.showPasswordText}>{showPassword ? 'Скрыть пароль' : 'Показать пароль'}</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={[styles.AuthButton, loading ? styles.disabledButton : {}]} onPress={handleSignIn} disabled={loading}>
+              <TouchableOpacity style={[styles.AuthButton, loading ? styles.disabledButton : {}]} onPress={handleSignIn} disabled={loading} accessibilityRole="button" accessibilityState={{ disabled: loading }}>
                 <Text style={styles.buttonText}>{loading ? 'Вход...' : 'Войти'}</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.noAuthButton} onPress={RegFunc}>
+              <TouchableOpacity style={styles.noAuthButton} onPress={RegFunc} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button">
                 <Text style={styles.noAuthText}>Нет аккаунта? Зарегистрируйтесь</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
-        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

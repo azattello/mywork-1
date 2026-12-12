@@ -12,9 +12,10 @@ import {
   TextInput,
   Image,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
+import CancelOrderModal from './CancelOrderModal';
 import { getImageUri, getAvatarUri } from '../utils/imageUri';
 
 const ApplicationDetailScreen = ({ route, navigation }) => {
@@ -27,6 +28,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
   const [responses, setResponses] = useState([]);
   
   const [menuModalVisible, setMenuModalVisible] = useState(false);
+  const [cancelVisible, setCancelVisible] = useState(false);
 
   useEffect(() => {
     if (!applicationId) {
@@ -171,7 +173,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
       navigation.navigate('CreateApplication', { applicationId });
     } else if (action === 'delete') {
       Alert.alert('Удалить заказ?', 'Это действие нельзя отменить', [
-        { text: 'Отмена' },
+        { text: 'Отмена', style: 'cancel' },
         {
           text: 'Удалить',
           style: 'destructive',
@@ -182,7 +184,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
               Alert.alert('Успех', 'Заказ удален');
               navigation.goBack();
             } catch (error) {
-              Alert.alert('Ошибка', 'Не удалось удалить заказ');
+              Alert.alert('Ошибка', error?.response?.data?.message || 'Не удалось удалить заказ');
             } finally {
               setUpdating(false);
             }
@@ -223,6 +225,14 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
   const myResponse = !isOwner && Array.isArray(responses)
     ? responses.find((r) => String(r.specialist?._id || r.specialist || r.specialistId) === String(currentUser?._id || currentUser?.id)) || null
     : null;
+  // Личное предложение без исполнителя не видно в ленте, пока заказчик его не опубликует
+  const isAssignedSpecialist = !!currentUser && !!application?.currentSpecialist
+    && String(application.currentSpecialist._id || application.currentSpecialist) === String(currentUser._id || currentUser.id);
+  const canCancelOrder = application?.status === 'in_progress' && !application.workAccepted
+    && (isOwner || isAssignedSpecialist);
+
+  const canPublish = isOwner && application?.status === 'open' && !application.pendingSpecialistConfirmation
+    && (!application.active || !!application.currentSpecialist);
   const assignmentStateLabel = application?.pendingSpecialistConfirmation
     ? 'Ожидаем подтверждение специалиста'
     : application?.currentSpecialist
@@ -249,15 +259,15 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={24} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={24} color="#000" />
           </TouchableOpacity>
           {isOwner && (
-            <TouchableOpacity onPress={() => setMenuModalVisible(true)}>
-              <Ionicons name="ellipsis-vertical" size={24} color="#000" />
+            <TouchableOpacity onPress={() => setMenuModalVisible(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Действия с заявкой">
+              <Icon name="ellipsis-vertical" size={24} color="#000" />
             </TouchableOpacity>
           )}
           {!isOwner && <View style={{ width: 24 }} />}
@@ -272,7 +282,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
         {Array.isArray(application.photos) && application.photos.length > 0 && (
           <View style={styles.photoSection}>
             <Text style={styles.sectionTitle}>Фото заказа</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
               {application.photos.map((photo, index) => {
                 const imageUri = getImageUri(photo?.url || photo);
                 if (!imageUri) return null;
@@ -342,20 +352,22 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
                   ? 'Открыт'
                   : application.status === 'in_progress'
                     ? 'В процессе'
-                    : 'Завершен'}
+                    : application.cancelledAt
+                      ? 'Отменён'
+                      : 'Завершен'}
             </Text>
           </View>
         )}
 
         {assignmentStateLabel && (
           <View style={styles.assignmentRow}>
-            <Ionicons name="information-circle-outline" size={16} color="#EC1B23" />
+            <Icon name="information-circle-outline" size={16} color="#EC1B23" />
             <Text style={styles.assignmentRowText}>{assignmentStateLabel}</Text>
           </View>
         )}
 
         {/* Publish Button */}
-        {application.status === 'draft' && (
+        {canPublish && (
           <View style={styles.actionButtonsContainer}>
             <TouchableOpacity
               style={styles.publishButton}
@@ -366,7 +378,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
                 <>
-                  <Ionicons name="share-social" size={14} color="#fff" />
+                  <Icon name="share-social" size={14} color="#fff" />
                   <Text style={styles.actionButtonText}>Опубликовать как заказ</Text>
                 </>
               )}
@@ -391,7 +403,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Бюджет:</Text>
               <Text style={styles.infoValue}>
-                {application.budgetMin} - {application.budgetMax} ₸ ({application.budgetType})
+                {application.budgetMin} – {application.budgetMax} ₸{application.budgetType === 'fixed' ? ' (фикс.)' : application.budgetType === 'hourly' ? ' (за час)' : ''}
               </Text>
             </View>
           ) : application.summ != null ? (
@@ -452,6 +464,12 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
               })}
             </Text>
           </View>
+          {!!application.cancelReason && (
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Причина отмены:</Text>
+              <Text style={styles.infoValue}>{application.cancelReason}</Text>
+            </View>
+          )}
         </View>
 
         {/* Specialist Info */}
@@ -468,18 +486,18 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
                   </Text>
                   {specialist.city && (
                     <Text style={styles.specialistDetail}>
-                      <Ionicons name="location" size={12} color="#999" /> {typeof specialist.city === 'string' ? specialist.city : specialist.city?.name}
+                      <Icon name="location" size={12} color="#999" /> {typeof specialist.city === 'string' ? specialist.city : specialist.city?.name}
                     </Text>
                   )}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Ionicons name="chatbubble-outline" size={22} color="#EC1B23" />
+                  <Icon name="chatbubble-outline" size={22} color="#EC1B23" />
                 </View>
               </View>
             </TouchableOpacity>
             <View style={styles.specialistRating}>
               {[...Array(5)].map((_, i) => (
-                <Ionicons
+                <Icon
                   key={i}
                   name={
                     i < Math.round(specialist.rating || 0) ? 'star' : 'star-outline'
@@ -501,7 +519,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
           <View style={styles.section}>
             {!myResponse ? (
               <TouchableOpacity style={styles.mainRespondButton} onPress={handleRespondToApplication}>
-                <Ionicons name="send" size={18} color="#fff" />
+                <Icon name="send" size={18} color="#fff" />
                 <Text style={styles.mainRespondButtonText}>Откликнуться</Text>
               </TouchableOpacity>
             ) : (
@@ -522,7 +540,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
                     applicationTitle: application?.title || 'Заявка',
                   })}
                 >
-                  <Ionicons name="chatbubble-outline" size={18} color="#fff" />
+                  <Icon name="chatbubble-outline" size={18} color="#fff" />
                   <Text style={styles.chatButtonText}>Чат</Text>
                 </TouchableOpacity>
               </View>
@@ -559,14 +577,14 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
                     style={styles.chatButton}
                     onPress={() => navigation.navigate('ChatScreen', { otherUserId: r.specialist?._id, otherUserName: r.specialist?.name, applicationId: applicationId, applicationTitle: application?.title || 'Заявка' })}
                   >
-                    <Ionicons name="chatbubble-outline" size={18} color="#fff" />
+                    <Icon name="chatbubble-outline" size={18} color="#fff" />
                     <Text style={styles.chatButtonText}>Чат</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.secondaryActionButton}
                     onPress={() => navigation.navigate('SpecialistProfileView', { userId: r.specialist?._id, userName: `${r.specialist?.surname || ''} ${r.specialist?.name || ''}`.trim() || 'Специалист' })}
                   >
-                    <Ionicons name="person-outline" size={16} color="#333" />
+                    <Icon name="person-outline" size={16} color="#333" />
                     <Text style={styles.secondaryActionText}>Профиль</Text>
                   </TouchableOpacity>
                 </View>
@@ -576,10 +594,10 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
         )}
 
         {/* Review */}
-        {application.status === 'closed' && !application.review && (
+        {application.status === 'closed' && application.workAccepted && !application.review && (
           <View style={styles.section}>
             <TouchableOpacity style={styles.reviewButton} onPress={handleOpenReviewScreen}>
-              <Ionicons name="star-outline" size={18} color="#fff" />
+              <Icon name="star-outline" size={18} color="#fff" />
               <Text style={styles.reviewButtonText}>Оставить отзыв</Text>
             </TouchableOpacity>
           </View>
@@ -591,7 +609,7 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
             <View style={styles.reviewBox}>
               <View style={styles.reviewRating}>
                 {[...Array(5)].map((_, i) => (
-                  <Ionicons
+                  <Icon
                     key={i}
                     name={i < application.review.rating ? 'star' : 'star-outline'}
                     size={14}
@@ -608,8 +626,23 @@ const ApplicationDetailScreen = ({ route, navigation }) => {
           </View>
         )}
 
+        {canCancelOrder && (
+          <View style={styles.section}>
+            <TouchableOpacity style={styles.cancelOrderButton} onPress={() => setCancelVisible(true)}>
+              <Text style={styles.cancelOrderText}>Отменить заказ</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={{ height: 20 }} />
       </ScrollView>
+
+      <CancelOrderModal
+        visible={cancelVisible}
+        onClose={() => setCancelVisible(false)}
+        applicationId={applicationId}
+        onCancelled={loadApplicationDetail}
+      />
 
       {/* Menu Modal */}
       <Modal
@@ -729,6 +762,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#EC1B23',
     borderRadius: 8,
     gap: 8,
+  },
+  cancelOrderButton: {
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#EC1B23',
+  },
+  cancelOrderText: {
+    color: '#EC1B23',
+    fontSize: 14,
+    fontWeight: '600',
   },
   actionButtonText: {
     color: '#fff',

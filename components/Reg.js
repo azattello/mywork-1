@@ -10,7 +10,6 @@ import {
 	Image,
 	KeyboardAvoidingView,
 	Platform,
-	TouchableWithoutFeedback,
 	Keyboard,
 	Alert,
 	FlatList,
@@ -19,6 +18,8 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
+import PhoneInput from './PhoneInput';
+import { isValidLocalPhone, toE164Phone } from '../utils/phone';
 import {
   toggleParentCategorySelection,
   toggleSubcategorySelection,
@@ -84,8 +85,8 @@ export default function Reg({ navigation }) {
 
 	// Проверить этап 1
 	const validateStep1 = () => {
-		if (!phone || !password) {
-			setError('Телефон и пароль обязательны');
+		if (!isValidLocalPhone(phone) || !password) {
+			setError('Введите номер телефона и пароль');
 			return false;
 		}
 		if (password.length < 6) {
@@ -120,8 +121,8 @@ export default function Reg({ navigation }) {
 
 	// Проверить этап 4
 	const validateStep4 = () => {
-		if (!name || !surname) {
-			setError('Имя и фамилия обязательны');
+		if (!name) {
+			setError('Имя обязательно');
 			return false;
 		}
 		setError('');
@@ -161,7 +162,7 @@ export default function Reg({ navigation }) {
 			const payload = {
 				name,
 				surname,
-				phone,
+				phone: toE164Phone(phone),
 				password,
 				role,
 				city: city?._id,
@@ -261,13 +262,7 @@ export default function Reg({ navigation }) {
 			<Text style={styles.subtitle}>Введите телефон и пароль</Text>
 
 			<Text style={styles.label}>Номер телефона</Text>
-			<TextInput
-				style={styles.input}
-				placeholder="+77478473737"
-				keyboardType="phone-pad"
-				value={phone}
-				onChangeText={setPhone}
-			/>
+			<PhoneInput value={phone} onChangeDigits={setPhone} />
 
 			<Text style={styles.label}>Пароль</Text>
 			<TextInput
@@ -472,10 +467,10 @@ export default function Reg({ navigation }) {
 						onChangeText={setName}
 					/>
 
-					<Text style={styles.label}>Фамилия</Text>
+					<Text style={styles.label}>Фамилия (необязательно)</Text>
 					<TextInput
 						style={styles.input}
-						placeholder="Фамилия"
+						placeholder="Фамилия (необязательно)"
 						keyboardType="default"
 						autoCapitalize="words"
 						value={surname}
@@ -508,10 +503,10 @@ export default function Reg({ navigation }) {
 					onChangeText={setName}
 				/>
 
-				<Text style={styles.label}>Фамилия</Text>
+				<Text style={styles.label}>Фамилия (необязательно)</Text>
 				<TextInput
 					style={styles.input}
-					placeholder="Фамилия"
+					placeholder="Фамилия (необязательно)"
 					keyboardType="default"
 					autoCapitalize="words"
 					value={surname}
@@ -528,8 +523,7 @@ export default function Reg({ navigation }) {
 				style={{ flex: 1 }}
 				keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
 			>
-				<TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-					<ScrollView
+				<ScrollView
 						contentContainerStyle={styles.scrollContainer}
 						keyboardShouldPersistTaps="handled"
 						keyboardDismissMode="on-drag"
@@ -569,6 +563,7 @@ export default function Reg({ navigation }) {
 									<TouchableOpacity
 										style={[styles.AuthButton, styles.backButton]}
 										onPress={handleBack}
+										accessibilityRole="button"
 									>
 										<Text style={styles.buttonText}>← Назад</Text>
 									</TouchableOpacity>
@@ -579,6 +574,7 @@ export default function Reg({ navigation }) {
 										style={[styles.AuthButton, { marginTop: 10, flex: 1, marginLeft: step > 1 ? 10 : 0 }]}
 										onPress={handleNext}
 										disabled={loading}
+										accessibilityRole="button"
 									>
 										<Text style={styles.buttonText}>Далее →</Text>
 									</TouchableOpacity>
@@ -587,6 +583,7 @@ export default function Reg({ navigation }) {
 										style={[styles.AuthButton, { marginTop: 10, flex: 1, marginLeft: step > 1 ? 10 : 0 }]}
 										onPress={handleSignUp}
 										disabled={loading}
+										accessibilityRole="button"
 									>
 										<Text style={styles.buttonText}>
 											{loading ? 'Регистрация...' : 'Зарегистрироваться'}
@@ -595,12 +592,11 @@ export default function Reg({ navigation }) {
 								)}
 							</View>
 
-							<TouchableOpacity style={styles.noAuthButton} onPress={AuthFunc}>
+							<TouchableOpacity style={styles.noAuthButton} onPress={AuthFunc} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button">
 								<Text style={styles.pText}>Уже есть аккаунт? <Text style={{ color: '#EC1B23', fontWeight: '600' }}>Вход</Text></Text>
 							</TouchableOpacity>
 						</View>
 					</ScrollView>
-				</TouchableWithoutFeedback>
 			</KeyboardAvoidingView>
 		</SafeAreaView>
 	);

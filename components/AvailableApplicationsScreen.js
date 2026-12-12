@@ -14,7 +14,7 @@ import {
   RefreshControl,
   Dimensions,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import { Toast } from '../utils/ToastManager';
@@ -23,7 +23,7 @@ import { SkeletonCard } from './SkeletonLoader';
 const { width, height } = Dimensions.get('window');
 
 const AvailableApplicationsScreen = ({ navigation, route }) => {
-  const { categoryId, categoryName, searchQuery } = route.params || {};
+  const { categoryId, categoryName, searchQuery } = route?.params || {};
   const [applications, setApplications] = useState([]);
   const [filteredApps, setFilteredApps] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -214,11 +214,11 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
         {/* City and Categories */}
         <View style={styles.infoRowsContainer}>
           <View style={styles.infoRow}>
-            <Ionicons name="location-outline" size={14} color="#EC1B23" />
+            <Icon name="location-outline" size={14} color="#EC1B23" />
             <Text style={styles.infoText}>{cityName}</Text>
           </View>
           <View style={styles.categoriesRow}>
-            <Ionicons name="pricetag-outline" size={14} color="#666" />
+            <Icon name="pricetag-outline" size={14} color="#666" />
             <Text style={styles.infoText} numberOfLines={1}>
               {categoryNames}
             </Text>
@@ -228,7 +228,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
         {/* Deadline if exists */}
         {item.deadline && (
           <View style={styles.deadlineRow}>
-            <Ionicons name="calendar-outline" size={14} color="#999" />
+            <Icon name="calendar-outline" size={14} color="#999" />
             <Text style={styles.infoText}>
               До {new Date(item.deadline).toLocaleDateString('ru-RU')}
             </Text>
@@ -240,7 +240,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
           style={styles.respondButton}
           onPress={() => handleResponsePress(item)}
         >
-          <Ionicons name="send" size={16} color="#fff" />
+          <Icon name="send" size={16} color="#fff" />
           <Text style={styles.respondButtonText}>Отправить отклик</Text>
         </TouchableOpacity>
       </TouchableOpacity>
@@ -249,7 +249,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="document-outline" size={64} color="#ddd" style={{ marginBottom: 16 }} />
+      <Icon name="document-outline" size={64} color="#ddd" style={{ marginBottom: 16 }} />
       <Text style={styles.emptyTitle}>Заказы не найдены</Text>
       <Text style={styles.emptySub}>
         {categoryName
@@ -267,7 +267,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <Ionicons name="chevron-back" size={28} color="#000" />
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
             {categoryName ? `${categoryName}` : 'Лента заказов'}
@@ -289,7 +289,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="chevron-back" size={28} color="#000" />
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
           {categoryName ? `${categoryName}` : 'Лента заказов'}
@@ -300,7 +300,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
       {/* Search Bar */}
       <View style={styles.searchSection}>
         <View style={styles.searchContainer}>
-          <Ionicons size={18} color="#999" name="search-outline" />
+          <Icon size={18} color="#999" name="search-outline" />
           <TextInput
             style={styles.searchInput}
             placeholder="Поиск заказов..."
@@ -310,7 +310,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
           />
           {searchText.length > 0 && (
             <TouchableOpacity onPress={() => handleSearch('')}>
-              <Ionicons size={18} color="#999" name="close-circle" />
+              <Icon size={18} color="#999" name="close-circle" />
             </TouchableOpacity>
           )}
         </View>
@@ -345,10 +345,10 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
             {/* Modal Header */}
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Отправить отклик</Text>
-              <TouchableOpacity
+              <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть"
                 onPress={() => setResponseModalVisible(false)}
               >
-                <Ionicons name="close" size={28} color="#000" />
+                <Icon name="close" size={28} color="#000" />
               </TouchableOpacity>
             </View>
 
@@ -424,7 +424,7 @@ const AvailableApplicationsScreen = ({ navigation, route }) => {
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
                   <>
-                    <Ionicons name="send" size={18} color="#fff" />
+                    <Icon name="send" size={18} color="#fff" />
                     <Text style={styles.submitButtonText}>Отправить</Text>
                   </>
                 )}
@@ -477,6 +477,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   searchInput: {
+    minHeight: 44,
+    paddingVertical: 10,
     flex: 1,
     marginLeft: 8,
     marginRight: 8,

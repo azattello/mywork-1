@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { SafeAreaView, View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 export default function OrdersHistoryScreen({ navigation, route }) {
@@ -81,8 +81,8 @@ export default function OrdersHistoryScreen({ navigation, route }) {
   return (
     <SafeAreaView style={s.wrapper}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={s.title}>История заказов</Text>
         <View style={{ width: 28 }} />
@@ -147,9 +147,9 @@ export default function OrdersHistoryScreen({ navigation, route }) {
                     )}
                   </View>
                 </View>
-                <View style={[s.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
+                <View style={[s.statusBadge, { backgroundColor: getStatusColor(item.cancelledAt ? 'cancelled' : item.status) }]}>
                   <Text style={s.statusBadgeText}>
-                    {getStatusText(item.status)}
+                    {getStatusText(item.cancelledAt ? 'cancelled' : item.status)}
                   </Text>
                 </View>
               </View>
@@ -157,7 +157,7 @@ export default function OrdersHistoryScreen({ navigation, route }) {
               {/* Specialist info if assigned */}
               {item.currentSpecialist && (
                 <TouchableOpacity style={s.specialistInfo} activeOpacity={0.8} onPress={() => navigation.navigate('ChatScreen', { otherUserId: item.currentSpecialist._id, otherUserName: item.currentSpecialist.name, applicationId: item._id })}>
-                  <Ionicons name="person-circle" size={36} color="#EC1B23" />
+                  <Icon name="person-circle" size={36} color="#EC1B23" />
                   <View style={{ marginLeft: 8, flex: 1 }}>
                     <Text style={s.specialistName} numberOfLines={1}>
                       {item.currentSpecialist.surname} {item.currentSpecialist.name}
@@ -168,7 +168,7 @@ export default function OrdersHistoryScreen({ navigation, route }) {
                       </Text>
                     )}
                   </View>
-                  <Ionicons name="chatbubble-outline" size={20} color="#EC1B23" />
+                  <Icon name="chatbubble-outline" size={20} color="#EC1B23" />
                 </TouchableOpacity>
               )}
 
@@ -177,7 +177,7 @@ export default function OrdersHistoryScreen({ navigation, route }) {
                 <View style={s.reviewContainer}>
                   <View style={s.reviewRating}>
                     {[...Array(5)].map((_, i) => (
-                      <Ionicons
+                      <Icon
                         key={i}
                         name={i < item.review.rating ? 'star' : 'star-outline'}
                         size={14}
@@ -194,7 +194,7 @@ export default function OrdersHistoryScreen({ navigation, route }) {
               {/* Responses count */}
               {item.responses && (Array.isArray(item.responses) ? item.responses.length > 0 : item.responses > 0) && (
                 <View style={s.responsesInfo}>
-                  <Ionicons name="chatbox-outline" size={14} color="#666" />
+                  <Icon name="chatbox-outline" size={14} color="#666" />
                   <Text style={s.responsesText}>
                     {Array.isArray(item.responses) ? item.responses.length : item.responses} {
                       (Array.isArray(item.responses) ? item.responses.length : item.responses) === 1 ? 'отклик' : 'откликов'
@@ -213,7 +213,7 @@ export default function OrdersHistoryScreen({ navigation, route }) {
                   applicationTitle: item.title
                 })}
               >
-                <Ionicons name="eye-outline" size={16} color="#EC1B23" />
+                <Icon name="eye-outline" size={16} color="#EC1B23" />
                 <Text style={s.responsesButtonText}>Просмотр откликов</Text>
               </TouchableOpacity>
             )}
@@ -221,7 +221,7 @@ export default function OrdersHistoryScreen({ navigation, route }) {
         )}
         ListEmptyComponent={
           <View style={s.emptyContainer}>
-            <Ionicons name="document-outline" size={48} color="#ccc" />
+            <Icon name="document-outline" size={48} color="#ccc" />
             <Text style={s.emptyText}>
               {activeFilter === 'all' 
                 ? 'У вас нет заказов'

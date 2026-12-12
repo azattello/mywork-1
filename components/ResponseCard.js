@@ -7,7 +7,7 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { getAvatarUri } from '../utils/imageUri';
 
 const renderStars = (rating) => {
@@ -16,7 +16,7 @@ const renderStars = (rating) => {
 
   for (let i = 0; i < 5; i++) {
     stars.push(
-      <Ionicons
+      <Icon
         key={i}
         name={i < roundedRating ? 'star' : 'star-outline'}
         size={14}
@@ -73,7 +73,7 @@ const ResponseCard = ({
             <Image source={{ uri: getAvatarUri(specialist) }} style={styles.avatar} />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <Ionicons name="person" size={24} color="#ccc" />
+              <Icon name="person" size={24} color="#ccc" />
             </View>
           )}
         </View>
@@ -99,7 +99,7 @@ const ResponseCard = ({
       {/* Offer Details */}
       <View style={styles.offerSection}>
         <View style={styles.offerRow}>
-          <Ionicons name="pricetag-outline" size={16} color="#EC1B23" />
+          <Icon name="pricetag-outline" size={16} color="#EC1B23" />
           <Text style={styles.offerLabel}>Цена:</Text>
           <Text style={styles.offerValue}>
             {typeof response.price === 'number' ? `${response.price} ₸` : response.price || '—'}
@@ -107,7 +107,7 @@ const ResponseCard = ({
         </View>
 
         <View style={styles.offerRow}>
-          <Ionicons name="calendar-outline" size={16} color="#2196F3" />
+          <Icon name="calendar-outline" size={16} color="#2196F3" />
           <Text style={styles.offerLabel}>Сроки:</Text>
           <Text style={styles.offerValue}>{response.estimatedDuration || '—'}</Text>
         </View>
@@ -126,14 +126,14 @@ const ResponseCard = ({
       {/* Specialist Info */}
       <View style={styles.specialistInfo}>
         <View style={styles.infoRow}>
-          <Ionicons name="checkmark-circle" size={14} color="#4CAF50" />
+          <Icon name="checkmark-circle" size={14} color="#4CAF50" />
           <Text style={styles.infoText}>
             {specialist.completedOrdersCount || 0} завершенных заказов
           </Text>
         </View>
         {specialist.description && (
           <View style={styles.infoRow}>
-            <Ionicons name="document-text-outline" size={14} color="#666" />
+            <Icon name="document-text-outline" size={14} color="#666" />
             <Text style={styles.infoText} numberOfLines={1}>
               {specialist.description}
             </Text>
@@ -148,7 +148,7 @@ const ResponseCard = ({
           onPress={() => onChat(specialist._id, displayName)}
           disabled={isProcessing}
         >
-          <Ionicons name="chatbubble-outline" size={16} color="#fff" />
+          <Icon name="chatbubble-outline" size={16} color="#fff" />
           <Text style={styles.actionButtonText}>Чат</Text>
         </TouchableOpacity>
 
@@ -157,7 +157,7 @@ const ResponseCard = ({
           onPress={() => onProfile(specialist._id, displayName)}
           disabled={isProcessing}
         >
-          <Ionicons name="person-outline" size={16} color="#EC1B23" />
+          <Icon name="person-outline" size={16} color="#EC1B23" />
           <Text style={styles.profileButtonText}>Профиль</Text>
         </TouchableOpacity>
 
@@ -172,18 +172,18 @@ const ResponseCard = ({
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
                 <>
-                  <Ionicons name="checkmark" size={16} color="#fff" />
+                  <Icon name="checkmark" size={16} color="#fff" />
                   <Text style={styles.actionButtonText}>Принять</Text>
                 </>
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Отклонить"
               style={[styles.actionButton, styles.rejectButton]}
               onPress={() => onReject(response._id)}
               disabled={isProcessing}
             >
-              <Ionicons name="close" size={16} color="#f44336" />
+              <Icon name="close" size={16} color="#f44336" />
               <Text style={styles.rejectButtonText}>Отклонить</Text>
             </TouchableOpacity>
           </>
@@ -191,7 +191,7 @@ const ResponseCard = ({
 
         {isAccepted && (
           <View style={styles.pendingConfirmMessage}>
-            <Ionicons name="information-circle" size={14} color="#FF9800" />
+            <Icon name="information-circle" size={14} color="#FF9800" />
             <Text style={styles.pendingConfirmText}>
               Ожидаем подтверждения специалиста
             </Text>
@@ -200,14 +200,14 @@ const ResponseCard = ({
 
         {isConfirmed && (
           <View style={styles.confirmedMessage}>
-            <Ionicons name="checkmark-circle" size={14} color="#4CAF50" />
+            <Icon name="checkmark-circle" size={14} color="#4CAF50" />
             <Text style={styles.confirmedText}>Работа в процессе</Text>
           </View>
         )}
 
         {isDeclined && (
           <View style={styles.declinedMessage}>
-            <Ionicons name="close-circle" size={14} color="#999" />
+            <Icon name="close-circle" size={14} color="#999" />
             <Text style={styles.declinedText}>Отклонено</Text>
           </View>
         )}

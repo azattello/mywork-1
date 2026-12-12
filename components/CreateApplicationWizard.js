@@ -15,7 +15,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
@@ -24,7 +24,9 @@ import { Toast } from '../utils/ToastManager';
 
 const { width } = Dimensions.get('window');
 
-export default function CreateApplicationWizard({ navigation }) {
+export default function CreateApplicationWizard({ navigation, route }) {
+  // Если передан applicationId, форма редактирует заявку, а не создаёт новую
+  const editId = route?.params?.applicationId || null;
   const [step, setStep] = useState(1);
   const [user, setUser] = useState(null);
   const [cities, setCities] = useState([]);
@@ -65,6 +67,27 @@ export default function CreateApplicationWizard({ navigation }) {
 
       const catsRes = await apiClient.get('/api/categories');
       if (catsRes.data?.success) setCategories(catsRes.data.data || []);
+
+      if (editId) {
+        const appRes = await apiClient.get(`/api/applications/${editId}`);
+        const app = appRes.data?.data;
+        if (app) {
+          setForm((prev) => ({
+            ...prev,
+            title: app.title || '',
+            info: app.info || '',
+            categories: (app.categories || []).map((c) => c._id || c),
+            city: app.city?._id || app.city || '',
+            workMode: app.workMode || 'online',
+            address: app.address || '',
+            budgetType: app.budgetType || 'fixed',
+            summ: app.summ ? String(app.summ) : '',
+            budgetMin: app.budgetMin ? String(app.budgetMin) : '',
+            budgetMax: app.budgetMax ? String(app.budgetMax) : '',
+            deadline: app.deadline ? new Date(app.deadline) : prev.deadline,
+          }));
+        }
+      }
     } catch (err) {
       console.error(err);
       Toast.error('Не удалось загрузить данные');
@@ -185,10 +208,12 @@ export default function CreateApplicationWizard({ navigation }) {
         deadline: form.deadline.toISOString(),
       };
 
-      const appRes = await apiClient.post('/api/applications', appData);
-      if (!appRes.data?.success) throw new Error('Failed to create application');
+      const appRes = editId
+        ? await apiClient.put(`/api/applications/${editId}`, appData)
+        : await apiClient.post('/api/applications', appData);
+      if (!appRes.data?.success) throw new Error('Failed to save application');
 
-      const applicationId = appRes.data.data._id;
+      const applicationId = editId || appRes.data.data._id;
 
       // Upload photos if any
       if (form.photos.length > 0) {
@@ -210,7 +235,7 @@ export default function CreateApplicationWizard({ navigation }) {
         }
       }
 
-      Toast.success('Заявка создана успешно!');
+      Toast.success(editId ? 'Заявка обновлена' : 'Заявка создана успешно!');
       navigation.navigate('Мои заявки');
     } catch (err) {
       console.error(err);
@@ -239,8 +264,8 @@ export default function CreateApplicationWizard({ navigation }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         {/* Header with progress */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={24} color="#333" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={24} color="#333" />
           </TouchableOpacity>
           <View style={styles.progressContainer}>
             <Text style={styles.stepText}>Шаг {step} из {totalSteps}</Text>
@@ -250,7 +275,7 @@ export default function CreateApplicationWizard({ navigation }) {
           </View>
         </View>
 
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.content} showsVerticalScrollIndicator={false}>
           {/* STEP 1: Title & Description */}
           {step === 1 && (
             <View style={styles.stepContent}>
@@ -319,7 +344,7 @@ export default function CreateApplicationWizard({ navigation }) {
                       <Text style={styles.categoryName}>{item.name}</Text>
                       {item.description && <Text style={styles.categoryDesc}>{item.description}</Text>}
                     </View>
-                    <Ionicons
+                    <Icon
                       name={form.categories.includes(item._id) ? 'checkmark-circle' : 'ellipse-outline'}
                       size={24}
                       color={form.categories.includes(item._id) ? '#EC1B23' : '#ddd'}
@@ -345,7 +370,7 @@ export default function CreateApplicationWizard({ navigation }) {
                   <Text style={styles.selectButtonText}>
                     {selectedCity?.name || 'Выберите город'}
                   </Text>
-                  <Ionicons name="chevron-down" size={20} color="#666" />
+                  <Icon name="chevron-down" size={20} color="#666" />
                 </TouchableOpacity>
               </View>
 
@@ -361,7 +386,7 @@ export default function CreateApplicationWizard({ navigation }) {
                       ]}
                       onPress={() => setForm((f) => ({ ...f, workMode: mode }))}
                     >
-                      <Ionicons
+                      <Icon
                         name={mode === 'online' ? 'globe-outline' : 'location-outline'}
                         size={20}
                         color={form.workMode === mode ? '#fff' : '#666'}
@@ -399,8 +424,8 @@ export default function CreateApplicationWizard({ navigation }) {
                   <View style={styles.modal}>
                     <View style={styles.modalHeader}>
                       <Text style={styles.modalTitle}>Выберите город</Text>
-                      <TouchableOpacity onPress={() => setCityModalVisible(false)}>
-                        <Ionicons name="close" size={24} color="#333" />
+                      <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={() => setCityModalVisible(false)}>
+                        <Icon name="close" size={24} color="#333" />
                       </TouchableOpacity>
                     </View>
                     <FlatList
@@ -416,7 +441,7 @@ export default function CreateApplicationWizard({ navigation }) {
                         >
                           <Text style={styles.cityItemText}>{item.name}</Text>
                           {form.city === item._id && (
-                            <Ionicons name="checkmark" size={20} color="#EC1B23" />
+                            <Icon name="checkmark" size={20} color="#EC1B23" />
                           )}
                         </TouchableOpacity>
                       )}
@@ -514,7 +539,7 @@ export default function CreateApplicationWizard({ navigation }) {
                   <Text style={styles.selectButtonText}>
                     {form.deadline.toLocaleDateString('ru-RU')}
                   </Text>
-                  <Ionicons name="calendar-outline" size={20} color="#666" />
+                  <Icon name="calendar-outline" size={20} color="#666" />
                 </TouchableOpacity>
               </View>
 
@@ -543,11 +568,11 @@ export default function CreateApplicationWizard({ navigation }) {
                   renderItem={({ item, index }) => (
                     <View style={styles.photoContainer}>
                       <Image source={{ uri: item.uri }} style={styles.photo} />
-                      <TouchableOpacity
+                      <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Удалить"
                         style={styles.removePhotoButton}
                         onPress={() => removePhoto(index)}
                       >
-                        <Ionicons name="close" size={18} color="#fff" />
+                        <Icon name="close" size={18} color="#fff" />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -556,7 +581,7 @@ export default function CreateApplicationWizard({ navigation }) {
 
               {form.photos.length < 5 && (
                 <TouchableOpacity style={styles.addPhotoButton} onPress={pickImage}>
-                  <Ionicons name="add" size={28} color="#EC1B23" />
+                  <Icon name="add" size={28} color="#EC1B23" />
                   <Text style={styles.addPhotoText}>
                     Добавить фото ({form.photos.length}/5)
                   </Text>

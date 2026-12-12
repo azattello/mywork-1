@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { SafeAreaView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 export default function VerificationScreen({ navigation, route }) {
@@ -165,8 +165,8 @@ export default function VerificationScreen({ navigation, route }) {
   return (
     <SafeAreaView style={s.wrapper}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={s.title}>Верификация</Text>
         <View style={{ width: 28 }} />
@@ -191,7 +191,7 @@ export default function VerificationScreen({ navigation, route }) {
             <Text style={s.sectionTitle}>Загруженные документы</Text>
             {user.verification.docs.map((doc, i) => (
               <View key={i} style={s.docItem}>
-                <Ionicons name="document-text" size={24} color="#EC1B23" />
+                <Icon name="document-text" size={24} color="#EC1B23" />
                 <Text style={s.docName} numberOfLines={2}>
                   {doc.split('/').pop()}
                 </Text>
@@ -211,7 +211,7 @@ export default function VerificationScreen({ navigation, route }) {
 
           <View style={s.buttonGroup}>
             <TouchableOpacity style={s.pickButton} onPress={pickImage}>
-              <Ionicons name="image-outline" size={20} color="#EC1B23" />
+              <Icon name="image-outline" size={20} color="#EC1B23" />
               <Text style={s.pickButtonText}>Выбрать фото</Text>
             </TouchableOpacity>
           </View>
@@ -224,13 +224,13 @@ export default function VerificationScreen({ navigation, route }) {
             {selectedFiles.map((file, i) => (
               <View key={i} style={s.selectedFileItem}>
                 <View style={s.selectedFileInfo}>
-                  <Ionicons name="document-attach" size={20} color="#666" />
+                  <Icon name="document-attach" size={20} color="#666" />
                   <Text style={s.selectedFileName} numberOfLines={2}>
                     {file.name}
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => removeFile(i)}>
-                  <Ionicons name="trash" size={20} color="#F44336" />
+                  <Icon name="trash" size={20} color="#F44336" />
                 </TouchableOpacity>
               </View>
             ))}

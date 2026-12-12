@@ -10,9 +10,9 @@ import {
   Alert,
   ActivityIndicator
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from '../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios/dist/axios.min.js';
+import axios from 'axios';
 import { API_URL } from '../config';
 
 // Для удобства разработки: включите mockMode = true чтобы фронтенд работал
@@ -188,7 +188,7 @@ export default function PostOpen({ route, navigation }) {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.container}>
       <View style={styles.detailsContainer}>
         <Text style={styles.title}>{application.title}</Text>
         <Text style={styles.price}>{application.price} Программисты</Text>
@@ -203,7 +203,7 @@ export default function PostOpen({ route, navigation }) {
         <View style={styles.userInfo}>
           <Text style={styles.userName}>{application.user.name}</Text>
           <Text style={styles.userStatus}>статус: {application.status}</Text>
-          <Ionicons name="thumbs-up" size={16} color="#000" />
+          <Icon name="thumbs-up" size={16} color="#000" />
         </View>
       </View>
 

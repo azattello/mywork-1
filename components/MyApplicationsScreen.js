@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,22 +10,26 @@ import {
   SafeAreaView,
   RefreshControl,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
+import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
+import { addNotificationHandler } from '../utils/socketService';
 import { Toast } from '../utils/ToastManager';
 
 const MyApplicationsScreen = ({ navigation }) => {
   const [applications, setApplications] = useState([]);
-  const [filteredApplications, setFilteredApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [selectedFilter, setSelectedFilter] = useState('all');
 
-  useEffect(() => {
+  // Заявку могли удалить или отменить на другом экране
+  useFocusEffect(useCallback(() => {
     loadApplications();
-  }, []);
+  }, []));
+
+  useEffect(() => addNotificationHandler(() => loadApplications()), []);
 
   const getUserId = (user) => user?._id || user?.id;
 
@@ -61,7 +65,6 @@ const MyApplicationsScreen = ({ navigation }) => {
 
   const loadApplications = async () => {
     try {
-      setLoading(true);
       const user = await resolveCurrentUser();
       if (!user) {
         Alert.alert('Ошибка', 'Пользователь не авторизован. Пожалуйста, войдите заново.');
@@ -90,7 +93,6 @@ const MyApplicationsScreen = ({ navigation }) => {
         }));
 
         setApplications(enrichedApps);
-        applyFilter(enrichedApps, selectedFilter);
       }
     } catch (error) {
       console.error('Error loading applications:', error.response?.status, error.response?.data || error.message);
@@ -117,16 +119,16 @@ const MyApplicationsScreen = ({ navigation }) => {
     if (filter === 'completed') {
       return ['completed', 'closed'].includes(app?.status);
     }
+    if (filter === 'new') {
+      return ['new', 'open'].includes(app?.status);
+    }
     return app?.status === filter;
   };
 
-  const applyFilter = (apps, filter) => {
-    setFilteredApplications(apps.filter(app => matchesStatusFilter(app, filter)));
-  };
+  const filteredApplications = applications.filter(app => matchesStatusFilter(app, selectedFilter));
 
   const handleFilterChange = (filter) => {
     setSelectedFilter(filter);
-    applyFilter(applications, filter);
   };
 
   const getStatusLabel = (status) => {
@@ -234,8 +236,8 @@ const MyApplicationsScreen = ({ navigation }) => {
                 {item.summ || '—'} ТГ
               </Text>
             </View>
-            <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
-              <Text style={styles.statusText}>{getStatusLabel(item.status)}</Text>
+            <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.cancelledAt ? 'cancelled' : item.status) }]}>
+              <Text style={styles.statusText}>{getStatusLabel(item.cancelledAt ? 'cancelled' : item.status)}</Text>
             </View>
           </View>
 
@@ -284,7 +286,7 @@ const MyApplicationsScreen = ({ navigation }) => {
                       <Text style={styles.responseName}>{specialistName}</Text>
                       <Text style={styles.responseMeta}>{responseStatus}</Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={16} color="#999" />
+                    <Icon name="chevron-forward" size={16} color="#999" />
                   </TouchableOpacity>
 
                   <Text style={styles.responseText} numberOfLines={2}>{responseText}</Text>
@@ -313,7 +315,7 @@ const MyApplicationsScreen = ({ navigation }) => {
               style={styles.chatButton}
               onPress={() => handleOpenChat(item)}
             >
-              <Ionicons name="chatbubble-outline" size={16} color="#fff" />
+              <Icon name="chatbubble-outline" size={16} color="#fff" />
               <Text style={styles.chatButtonText}>{item.pendingSpecialistConfirmation ? 'Подтвердить в чате' : 'Открыть чат'}</Text>
             </TouchableOpacity>
           </View>
@@ -324,7 +326,7 @@ const MyApplicationsScreen = ({ navigation }) => {
 
   const renderEmptyList = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="document-outline" size={64} color="#DDD" />
+      <Icon name="document-outline" size={64} color="#DDD" />
       <Text style={styles.emptyTitle}>
         {selectedFilter === 'all'
           ? 'Заявок нет'
@@ -368,7 +370,7 @@ const MyApplicationsScreen = ({ navigation }) => {
             styles.filterButton,
             selectedFilter === 'all' && styles.filterButtonActive,
           ]}
-          onPress={() => handleFilterChange('all')}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} accessibilityRole="button" onPress={() => handleFilterChange('all')}
         >
           <Text
             style={[
@@ -384,7 +386,7 @@ const MyApplicationsScreen = ({ navigation }) => {
             styles.filterButton,
             selectedFilter === 'new' && styles.filterButtonActive,
           ]}
-          onPress={() => handleFilterChange('new')}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} accessibilityRole="button" onPress={() => handleFilterChange('new')}
         >
           <Text
             style={[
@@ -400,7 +402,7 @@ const MyApplicationsScreen = ({ navigation }) => {
             styles.filterButton,
             selectedFilter === 'in_progress' && styles.filterButtonActive,
           ]}
-          onPress={() => handleFilterChange('in_progress')}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} accessibilityRole="button" onPress={() => handleFilterChange('in_progress')}
         >
           <Text
             style={[
@@ -416,7 +418,7 @@ const MyApplicationsScreen = ({ navigation }) => {
             styles.filterButton,
             selectedFilter === 'completed' && styles.filterButtonActive,
           ]}
-          onPress={() => handleFilterChange('completed')}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} accessibilityRole="button" onPress={() => handleFilterChange('completed')}
         >
           <Text
             style={[

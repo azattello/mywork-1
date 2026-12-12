@@ -11,7 +11,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 const CreateReviewModal = ({ visible, applicationId, specialistId, onClose, onSuccess }) => {
@@ -71,7 +71,7 @@ const CreateReviewModal = ({ visible, applicationId, specialistId, onClose, onSu
             onPress={() => setRating(star)}
             style={styles.starButton}
           >
-            <Ionicons
+            <Icon
               name={star <= currentRating ? 'star' : 'star-outline'}
               size={32}
               color={star <= currentRating ? '#FFD700' : '#DDD'}
@@ -94,14 +94,14 @@ const CreateReviewModal = ({ visible, applicationId, specialistId, onClose, onSu
     >
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={onClose} disabled={saving}>
-            <Ionicons name="close" size={28} color={saving ? '#CCC' : '#000'} />
+          <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={onClose} disabled={saving}>
+            <Icon name="close" size={28} color={saving ? '#CCC' : '#000'} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Оставить отзыв</Text>
           <View style={{ width: 28 }} />
         </View>
 
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.content} showsVerticalScrollIndicator={false}>
           {/* Основная оценка */}
           {renderStarSelector(rating, setRating, '⭐ Общая оценка')}
 

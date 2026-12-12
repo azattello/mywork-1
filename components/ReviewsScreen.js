@@ -9,7 +9,7 @@ import {
   Image,
   TouchableOpacity,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 import { API_URL } from '../config';
 
@@ -77,7 +77,7 @@ const ReviewsScreen = ({ route, navigation }) => {
 
     for (let i = 0; i < 5; i++) {
       stars.push(
-        <Ionicons
+        <Icon
           key={i}
           name={i < roundedRating ? 'star' : 'star-outline'}
           size={16}
@@ -179,7 +179,7 @@ const ReviewsScreen = ({ route, navigation }) => {
             <Image source={{ uri: getAvatarUri(item.author) }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarPlaceholder]}>
-              <Ionicons name="person" size={20} color="#999" />
+              <Icon name="person" size={20} color="#999" />
             </View>
           )}
 
@@ -253,7 +253,7 @@ const ReviewsScreen = ({ route, navigation }) => {
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="star-outline" size={64} color="#DDD" />
+      <Icon name="star-outline" size={64} color="#DDD" />
       <Text style={styles.emptyTitle}>Нет отзывов</Text>
       <Text style={styles.emptyText}>
         Отзывы от клиентов появятся здесь после завершения работ
@@ -270,8 +270,8 @@ const ReviewsScreen = ({ route, navigation }) => {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={28} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Отзывы</Text>
           <View style={{ width: 28 }} />
@@ -286,8 +286,8 @@ const ReviewsScreen = ({ route, navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Отзывы</Text>
         <View style={{ width: 28 }} />

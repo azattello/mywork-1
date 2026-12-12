@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,11 +11,61 @@ import {
   SafeAreaView,
   Alert,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
+import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
+import { addNotificationHandler, connectSocket } from '../utils/socketService';
 import { Toast } from '../utils/ToastManager';
 import { SkeletonCard } from './SkeletonLoader';
+
+// Демо-данные только в режиме разработки; в сборке пользователь видит пустой список
+const demoOrEmpty = (user) => (__DEV__ ? [createDemoConversation(user)] : []);
+
+const createDemoConversation = (user) => {
+  const userId = String(user?._id || user?.id || 'demo-current-user');
+  const isSpecialist = ['specialist', 'profi'].includes(
+    user?.activeRole || user?.role
+  );
+  const otherUser = isSpecialist
+    ? { _id: 'demo-client', name: 'Алия С.', role: 'user' }
+    : { _id: 'demo-specialist', name: 'Алексей С.', role: 'specialist' };
+  const now = Date.now();
+  const messages = [
+    {
+      _id: 'demo-message-1',
+      from: otherUser._id,
+      to: userId,
+      text: 'Здравствуйте! Я посмотрел вашу заявку. Давайте обсудим детали.',
+      createdAt: new Date(now - 4 * 60 * 1000).toISOString(),
+    },
+    {
+      _id: 'demo-message-2',
+      from: userId,
+      to: otherUser._id,
+      text: 'Добрый день! Когда сможете приступить?',
+      createdAt: new Date(now - 2 * 60 * 1000).toISOString(),
+    },
+    {
+      _id: 'demo-message-3',
+      from: otherUser._id,
+      to: userId,
+      text: 'Могу начать завтра. Удобно обсудить детали?',
+      createdAt: new Date(now - 60 * 1000).toISOString(),
+    },
+  ];
+
+  return {
+    _id: 'demo-conversation',
+    demoMode: true,
+    participants: [{ _id: userId, name: user?.name || 'Вы' }, otherUser],
+    lastMessage: messages[messages.length - 1].text,
+    createdAt: messages[0].createdAt,
+    updatedAt: messages[messages.length - 1].createdAt,
+    unreadCount: 1,
+    demoMessages: messages,
+  };
+};
 
 const ChatListScreen = ({ navigation }) => {
   const [conversations, setConversations] = useState([]);
@@ -24,49 +74,61 @@ const ChatListScreen = ({ navigation }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [responses, setResponses] = useState([]);
 
+  // При возврате из чата счётчик непрочитанных уже другой
+  const firstLoad = useRef(true);
+  useFocusEffect(useCallback(() => {
+    loadChats(firstLoad.current);
+    firstLoad.current = false;
+  }, []));
+
   useEffect(() => {
-    loadChats();
+    const reload = () => loadChats(false);
+    const socket = connectSocket();
+    socket.on('message', reload);
+    const unsubscribe = addNotificationHandler(reload);
+    return () => {
+      socket.off('message', reload);
+      unsubscribe();
+    };
   }, []);
 
-  const loadMyResponses = async () => {
+  const loadMyResponses = async (user) => {
     try {
-      const userStr = await AsyncStorage.getItem('@currentUser');
-      if (!userStr) return;
-      const user = JSON.parse(userStr);
-      const userId = user?._id || user?.id;
-      if (!userId) return;
+      const activeRole = user?.activeRole || user?.role;
+      if (!['specialist', 'profi'].includes(activeRole)) {
+        setResponses([]);
+        return;
+      }
 
-      const res = await apiClient.get('/api/applications');
+      const userId = user?._id || user?.id || user?.userId;
+      if (!userId) {
+        setResponses([]);
+        return;
+      }
+
+      const res = await apiClient.get(`/api/applications/specialist/${userId}`);
       const applications = res?.data?.data || res?.data || [];
       if (!Array.isArray(applications)) {
         setResponses([]);
         return;
       }
 
-      const result = [];
-      for (const app of applications) {
-        try {
-          const responsesRes = await apiClient.get(`/api/applications/${app._id}/responses`);
-          const list = responsesRes?.data?.data || responsesRes?.data || [];
-          const myResponse = (Array.isArray(list) ? list : []).find(r => {
-            const specialistId = r?.specialist?._id || r?.specialist || r?.specialistId;
-            return String(specialistId) === String(userId);
-          });
+      const result = applications.flatMap((app) => {
+        const myResponse = (Array.isArray(app.responses) ? app.responses : []).find((item) => {
+          const specialistId = item?.specialist?._id || item?.specialist || item?.specialistId;
+          return String(specialistId) === String(userId);
+        });
+        if (!myResponse) return [];
 
-          if (myResponse) {
-            result.push({
-              _id: myResponse._id || `${app._id}-${userId}`,
-              applicationId: app._id,
-              conversationId: myResponse.conversationId,
-              applicationTitle: app.title || 'Заявка',
-              status: myResponse.status,
-              user: app.user,
-            });
-          }
-        } catch (e) {
-          // ignore per app errors
-        }
-      }
+        return [{
+          _id: myResponse._id || `${app._id}-${userId}`,
+          applicationId: app._id,
+          conversationId: myResponse.conversationId,
+          applicationTitle: app.title || 'Заявка',
+          status: myResponse.status,
+          user: app.user,
+        }];
+      });
       setResponses(result);
     } catch (error) {
       console.log('My responses load failed', error);
@@ -74,60 +136,77 @@ const ChatListScreen = ({ navigation }) => {
     }
   };
 
-  const loadChats = async () => {
+  const loadChats = async (showLoader = true) => {
+    let loadedUser = null;
+    let requestSucceeded = false;
     try {
-      setLoading(true);
+      if (showLoader) setLoading(true);
       const userStr = await AsyncStorage.getItem('@currentUser');
       if (userStr) {
-        const user = JSON.parse(userStr);
+        const storedUser = JSON.parse(userStr);
+        const user = {
+          ...storedUser,
+          _id: storedUser?._id || storedUser?.id || storedUser?.userId,
+        };
+        loadedUser = user;
         setCurrentUser(user);
 
         // Load conversations for this user
         const res = await apiClient.get('/api/conversations');
         const list = res?.data?.data || res?.data || [];
-        if (Array.isArray(list)) {
-          const userConvs = list.filter(conv =>
-            conv.participants?.some(p => (p._id || p.id) === (user._id || user.id))
-          );
-          
-          // Sort by last message date (descending)
-          const sorted = userConvs.sort((a, b) => {
-            const dateA = new Date(a.updatedAt || a.createdAt || 0);
-            const dateB = new Date(b.updatedAt || b.createdAt || 0);
-            return dateB - dateA;
-          });
-
-          // Calculate total unread chats
-          const totalUnread = sorted.filter(conv => (conv.unreadCount || 0) > 0).length;
-          
-          // Store unread count to global state (можно использовать Redux или Context)
-          if (global.setUnreadChatsCount) {
-            global.setUnreadChatsCount(totalUnread);
-          }
-
-          setConversations(sorted);
+        if (!Array.isArray(list)) {
+          throw new Error('Сервер вернул неверный формат списка чатов');
         }
 
-        await loadMyResponses();
+        const userConvs = list.filter(conv =>
+          conv.participants?.some((participant) => {
+            const participantId = participant?._id || participant?.id || participant;
+            return String(participantId) === String(user._id || user.id || user.userId);
+          })
+        );
+        const sorted = userConvs.sort((a, b) => {
+          const dateA = new Date(a.updatedAt || a.createdAt || 0);
+          const dateB = new Date(b.updatedAt || b.createdAt || 0);
+          return dateB - dateA;
+        });
+        const totalUnread = sorted.filter(conv => (conv.unreadCount || 0) > 0).length;
+        if (global.setUnreadChatsCount) global.setUnreadChatsCount(totalUnread);
+
+        setConversations(sorted.length > 0 ? sorted : demoOrEmpty(user));
+        requestSucceeded = true;
+        await loadMyResponses(user);
+      } else {
+        setCurrentUser({ _id: 'demo-current-user', name: 'Вы', role: 'user' });
+        setResponses([]);
+        setConversations(demoOrEmpty(null));
+        requestSucceeded = true;
       }
+      return requestSucceeded;
     } catch (error) {
       console.error('Error loading chats:', error);
       Toast.error('Не удалось загрузить чаты');
+      if (!loadedUser) {
+        setCurrentUser({ _id: 'demo-current-user', name: 'Вы', role: 'user' });
+      }
+      setConversations(demoOrEmpty(loadedUser));
+      return false;
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   };
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadChats();
-    setRefreshing(false);
-    Toast.success('Обновлено');
+    try {
+      if (await loadChats(false)) Toast.success('Обновлено');
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const getOtherUser = (conv) => {
     if (!conv.participants || conv.participants.length < 2) return null;
-    const currentUserId = currentUser?._id || currentUser?.id;
+    const currentUserId = currentUser?._id || currentUser?.id || currentUser?.userId;
     const other = conv.participants.find((p) => {
       const pid = p?._id || p?.id || p;
       return String(pid) !== String(currentUserId);
@@ -151,6 +230,8 @@ const ChatListScreen = ({ navigation }) => {
         otherUserName: other.name || 'Пользователь',
         applicationId,
         applicationTitle,
+        demoMode: conv.demoMode === true,
+        demoMessages: conv.demoMessages,
       });
     }
   };
@@ -196,7 +277,7 @@ const ChatListScreen = ({ navigation }) => {
       activeOpacity={0.8}
     >
       <View style={styles.responseBadge}>
-        <Ionicons name="send" size={12} color="#fff" />
+        <Icon name="send" size={12} color="#fff" />
       </View>
       <View style={styles.responseContent}>
         <Text style={styles.responseTitle} numberOfLines={1}>{item.applicationTitle || 'Отклик'}</Text>
@@ -204,7 +285,7 @@ const ChatListScreen = ({ navigation }) => {
           {item.status === 'accepted' ? 'Принято' : item.status === 'pending' ? 'На рассмотрении' : 'Отправлен'}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color="#999" />
+      <Icon name="chevron-forward" size={16} color="#999" />
     </TouchableOpacity>
   );
 
@@ -242,9 +323,11 @@ const ChatListScreen = ({ navigation }) => {
     if (!otherUser) return null;
 
     const lastMessage = item.lastMessage || {};
-    const lastMessageTime = new Date(lastMessage.createdAt || item.updatedAt || item.createdAt);
+    const lastMessageTime = new Date(
+      lastMessage.createdAt || item.updatedAt || item.createdAt || Date.now()
+    );
     const timeStr = getTimeString(lastMessageTime);
-    const preview = lastMessage.text || 'Нет сообщений';
+    const preview = (typeof lastMessage === 'string' ? lastMessage : lastMessage.text) || 'Нет сообщений';
     
     // Count unread messages for this conversation
     const unreadCount = item.unreadCount || 0;
@@ -284,21 +367,29 @@ const ChatListScreen = ({ navigation }) => {
           <Text style={[styles.preview, unreadCount > 0 && styles.previewUnread]} numberOfLines={1}>
             {preview}
           </Text>
-          {item.applicationId && (
+          {item.demoMode ? (
             <View style={styles.appTag}>
-              <Ionicons name="document-text-outline" size={12} color="#EC1B23" />
+              <Icon name="flask-outline" size={12} color="#EC1B23" />
+              <Text style={styles.appTagText}>Демо-переписка</Text>
+            </View>
+          ) : item.applicationId ? (
+            <View style={styles.appTag}>
+              <Icon name="document-text-outline" size={12} color="#EC1B23" />
               <Text style={styles.appTagText}>Заявка</Text>
             </View>
-          )}
+          ) : null}
         </View>
 
         {/* Action */}
-        <TouchableOpacity
-          style={styles.moreButton}
-          onPress={() => handleDeleteChat(item)}
-        >
-          <Ionicons name="ellipsis-vertical" size={20} color="#999" />
-        </TouchableOpacity>
+        {!item.demoMode && (
+          <TouchableOpacity
+            style={styles.moreButton}
+            onPress={() => handleDeleteChat(item)}
+            accessibilityLabel="Действия с чатом"
+          >
+            <Icon name="ellipsis-vertical" size={20} color="#999" />
+          </TouchableOpacity>
+        )}
       </TouchableOpacity>
     );
   };
@@ -319,7 +410,7 @@ const ChatListScreen = ({ navigation }) => {
 
   const renderEmpty = () => (
     <View style={styles.empty}>
-      <Ionicons name="chatbubbles-outline" size={64} color="#ddd" />
+      <Icon name="chatbubbles-outline" size={64} color="#ddd" />
       <Text style={styles.emptyTitle}>Нет чатов</Text>
       <Text style={styles.emptySub}>Начните беседу с заказчиком или специалистом</Text>
     </View>
@@ -357,6 +448,7 @@ const ChatListScreen = ({ navigation }) => {
         contentContainerStyle={styles.list}
         ListEmptyComponent={renderEmpty}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#EC1B23" />}
       />
     </SafeAreaView>
   );

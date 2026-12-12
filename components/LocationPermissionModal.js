@@ -11,7 +11,7 @@ import {
   ScrollView,
 } from 'react-native';
 import * as Location from 'expo-location';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 
@@ -96,7 +96,7 @@ const LocationPermissionModal = ({ visible, onLocationReceived, onClose, isSpeci
       <SafeAreaView style={styles.container}>
         <View style={styles.card}>
           <View style={styles.iconWrap}>
-            <Ionicons name="location-sharp" size={28} color="#EC1B23" />
+            <Icon name="location-sharp" size={28} color="#EC1B23" />
           </View>
 
           <Text style={styles.title}>Геолокация</Text>
@@ -108,15 +108,15 @@ const LocationPermissionModal = ({ visible, onLocationReceived, onClose, isSpeci
 
           <View style={styles.featureList}>
             <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
+              <Icon name="checkmark-circle" size={16} color="#22C55E" />
               <Text style={styles.featureText}>Поиск рядом</Text>
             </View>
             <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
+              <Icon name="checkmark-circle" size={16} color="#22C55E" />
               <Text style={styles.featureText}>Безопасно</Text>
             </View>
             <View style={styles.featureItem}>
-              <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
+              <Icon name="checkmark-circle" size={16} color="#22C55E" />
               <Text style={styles.featureText}>Только для поиска</Text>
             </View>
           </View>

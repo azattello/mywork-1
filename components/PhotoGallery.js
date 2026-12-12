@@ -11,7 +11,7 @@ import {
   SafeAreaView,
   ActivityIndicator,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 const PhotoGallery = ({ 
@@ -29,7 +29,7 @@ const PhotoGallery = ({
 
   const handleDeletePhoto = async (photoUrl) => {
     Alert.alert('Удалить фото?', 'Вы уверены?', [
-      { text: 'Отмена', onPress: () => {} },
+      { text: 'Отмена', style: 'cancel' },
       {
         text: 'Удалить',
         onPress: async () => {
@@ -78,7 +78,7 @@ const PhotoGallery = ({
               style={styles.photo}
             />
             <View style={styles.photoOverlay}>
-              <Ionicons name="expand" size={20} color="#FFF" />
+              <Icon name="expand" size={20} color="#FFF" />
             </View>
           </TouchableOpacity>
         ))}
@@ -117,8 +117,8 @@ const PhotoDetailModal = ({
     >
       <SafeAreaView style={styles.modalContainer}>
         <View style={styles.modalHeader}>
-          <TouchableOpacity onPress={onClose} disabled={deleting}>
-            <Ionicons
+          <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={onClose} disabled={deleting}>
+            <Icon
               name="close"
               size={28}
               color={deleting ? '#CCC' : '#FFF'}
@@ -130,7 +130,7 @@ const PhotoDetailModal = ({
               {deleting ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <Ionicons name="trash" size={24} color="#FF6B6B" />
+                <Icon name="trash" size={24} color="#FF6B6B" />
               )}
             </TouchableOpacity>
           )}

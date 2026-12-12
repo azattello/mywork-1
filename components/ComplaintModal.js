@@ -11,7 +11,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 const COMPLAINT_TYPES = [
@@ -92,14 +92,14 @@ const ComplaintModal = ({ visible, onClose, applicationId, reportedUserId, onSuc
     >
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleClose} disabled={loading}>
-            <Ionicons name="close" size={28} color="#000" />
+          <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={handleClose} disabled={loading}>
+            <Icon name="close" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Подать жалобу</Text>
           <View style={{ width: 28 }} />
         </View>
 
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.content} showsVerticalScrollIndicator={false}>
           {/* Выбор типа жалобы */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Тип жалобы</Text>
@@ -156,7 +156,7 @@ const ComplaintModal = ({ visible, onClose, applicationId, reportedUserId, onSuc
 
           {/* Информация */}
           <View style={styles.infoBox}>
-            <Ionicons name="information-circle" size={20} color="#2196F3" />
+            <Icon name="information-circle" size={20} color="#2196F3" />
             <Text style={styles.infoText}>
               Ваша жалоба будет рассмотрена нашей командой. Все данные жалоб обрабатываются конфиденциально.
             </Text>

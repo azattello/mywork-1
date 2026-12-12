@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 const DistanceDisplay = ({ specialistId, userLocation, showLabel = true }) => {
@@ -51,7 +51,7 @@ const DistanceDisplay = ({ specialistId, userLocation, showLabel = true }) => {
         <ActivityIndicator size="small" color="#EC1B23" />
       ) : (
         <>
-          <Ionicons name="location" size={14} color="#EC1B23" />
+          <Icon name="location" size={14} color="#EC1B23" />
           <Text style={styles.text}>
             {showLabel ? 'На расстоянии: ' : ''}{distance} км
           </Text>

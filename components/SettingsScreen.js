@@ -10,9 +10,12 @@ import {
   Linking,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import { resetToAuth } from '../navigate';
-import { API_URL } from '../config';
+import apiClient from '../utils/apiClient';
+import { Toast } from '../utils/ToastManager';
+
+const DELETE_WARNING = 'Эта операция необратима. Ваши данные, открытые заявки, отклики, сообщения и отзывы будут удалены. Завершённые заказы останутся у второй стороны без вашего имени. Вы уверены?';
 
 export default function SettingsScreen({ navigation }) {
   const [deleting, setDeleting] = useState(false);
@@ -24,7 +27,7 @@ export default function SettingsScreen({ navigation }) {
   const handleDeleteAccount = () => {
     Alert.alert(
       'Удалить аккаунт',
-      'Эта операция необратима. Все ваши данные будут удалены. Вы уверены?',
+      DELETE_WARNING,
       [
         { text: 'Отмена', onPress: () => {}, style: 'cancel' },
         {
@@ -39,24 +42,14 @@ export default function SettingsScreen({ navigation }) {
   const deleteAccountConfirmed = async () => {
     setDeleting(true);
     try {
-      const res = await fetch(`${API_URL}/api/users/me`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${await AsyncStorage.getItem('@accessToken')}`,
-        },
-      });
-      if (res.ok) {
-        await AsyncStorage.removeItem('@accessToken');
-        await AsyncStorage.removeItem('@refreshToken');
-        await AsyncStorage.removeItem('@currentUser');
-        await AsyncStorage.removeItem('@currentRole');
-        resetToAuth();
-      } else {
-        Alert.alert('Ошибка', 'Не удалось удалить аккаунт');
-      }
+      await apiClient.delete('/api/users/me');
+      await AsyncStorage.multiRemove([
+        '@accessToken', '@refreshToken', '@currentUser', '@userData', '@currentRole', '@userLocation',
+      ]);
+      resetToAuth();
     } catch (err) {
       console.error('delete account', err);
-      Alert.alert('Ошибка', 'Ошибка при удалении аккаунта');
+      Toast.error(err?.response?.data?.message || 'Не удалось удалить аккаунт');
     } finally {
       setDeleting(false);
     }
@@ -73,8 +66,8 @@ export default function SettingsScreen({ navigation }) {
       <ScrollView>
         {/* Header */}
         <View style={s.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={28} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={s.headerTitle}>Настройки</Text>
           <View style={{ width: 28 }} />
@@ -89,13 +82,13 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => openDocument('policy')}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="document-text" size={24} color="#EC1B23" />
+              <Icon name="document-text" size={24} color="#EC1B23" />
               <View style={s.menuItemTextContainer}>
                 <Text style={s.menuItemTitle}>Политика конфиденциальности</Text>
                 <Text style={s.menuItemSubtitle}>Условия использования данных</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#CCC" />
+            <Icon name="chevron-forward" size={24} color="#CCC" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -103,13 +96,13 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => openDocument('rules')}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="document-text" size={24} color="#EC1B23" />
+              <Icon name="document-text" size={24} color="#EC1B23" />
               <View style={s.menuItemTextContainer}>
                 <Text style={s.menuItemTitle}>Правила сервиса</Text>
                 <Text style={s.menuItemSubtitle}>Правила использования платформы</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#CCC" />
+            <Icon name="chevron-forward" size={24} color="#CCC" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -117,13 +110,13 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => openDocument('deletion')}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="document-text" size={24} color="#EC1B23" />
+              <Icon name="document-text" size={24} color="#EC1B23" />
               <View style={s.menuItemTextContainer}>
                 <Text style={s.menuItemTitle}>Удаление аккаунта</Text>
                 <Text style={s.menuItemSubtitle}>Как удалить свой аккаунт</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#CCC" />
+            <Icon name="chevron-forward" size={24} color="#CCC" />
           </TouchableOpacity>
         </View>
 
@@ -136,13 +129,13 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => navigation.navigate('AboutApp')}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="information-circle" size={24} color="#EC1B23" />
+              <Icon name="information-circle" size={24} color="#EC1B23" />
               <View style={s.menuItemTextContainer}>
                 <Text style={s.menuItemTitle}>О проекте</Text>
                 <Text style={s.menuItemSubtitle}>Информация о приложении</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#CCC" />
+            <Icon name="chevron-forward" size={24} color="#CCC" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -150,13 +143,13 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => openLink('tel:+77123456789')}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="call" size={24} color="#EC1B23" />
+              <Icon name="call" size={24} color="#EC1B23" />
               <View style={s.menuItemTextContainer}>
                 <Text style={s.menuItemTitle}>Позвонить в поддержку</Text>
                 <Text style={s.menuItemSubtitle}>+7 (712) 345-67-89</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#CCC" />
+            <Icon name="chevron-forward" size={24} color="#CCC" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -164,13 +157,13 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => openLink('mailto:mywork.kz.app@gmail.com')}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="mail" size={24} color="#EC1B23" />
+              <Icon name="mail" size={24} color="#EC1B23" />
               <View style={s.menuItemTextContainer}>
                 <Text style={s.menuItemTitle}>Написать письмо</Text>
                 <Text style={s.menuItemSubtitle}>mywork.kz.app@gmail.com</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#CCC" />
+            <Icon name="chevron-forward" size={24} color="#CCC" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -178,13 +171,13 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => openLink('https://mywork.kz')}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="globe" size={24} color="#EC1B23" />
+              <Icon name="globe" size={24} color="#EC1B23" />
               <View style={s.menuItemTextContainer}>
                 <Text style={s.menuItemTitle}>Посетить сайт</Text>
                 <Text style={s.menuItemSubtitle}>https://mywork.kz</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#CCC" />
+            <Icon name="chevron-forward" size={24} color="#CCC" />
           </TouchableOpacity>
         </View>
 
@@ -198,7 +191,7 @@ export default function SettingsScreen({ navigation }) {
             disabled={deleting}
           >
             <View style={s.menuItemLeft}>
-              <Ionicons name="trash" size={24} color="#D32F2F" />
+              <Icon name="trash" size={24} color="#D32F2F" />
               <View style={s.menuItemTextContainer}>
                 <Text style={[s.menuItemTitle, { color: '#D32F2F' }]}>
                   Удалить аккаунт
@@ -208,7 +201,7 @@ export default function SettingsScreen({ navigation }) {
                 </Text>
               </View>
             </View>
-            {!deleting && <Ionicons name="chevron-forward" size={24} color="#CCC" />}
+            {!deleting && <Icon name="chevron-forward" size={24} color="#CCC" />}
           </TouchableOpacity>
         </View>
 

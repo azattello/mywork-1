@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from '../components/Icon';
 import CatalogServicePro from './catalogItemsPro2';
 
 
@@ -19,7 +19,7 @@ export default function Catalog({navigation}) {
     />
     <View style={styles.header}>
       <View style={styles.inputContainer}>
-      <Ionicons size={25} color={'#ABABAB'} name="search-outline"></Ionicons>
+      <Icon size={25} color={'#ABABAB'} name="search-outline"></Icon>
         <TextInput
         style={styles.input}
         placeholder="Поиск услуг"
@@ -29,7 +29,7 @@ export default function Catalog({navigation}) {
       </View>
     </View>
 
-    <ScrollView style={styles.scrollWrapper}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.scrollWrapper}>
               
 
                   <CatalogServicePro/>

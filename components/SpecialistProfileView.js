@@ -11,7 +11,7 @@ import {
   FlatList,
   SafeAreaView,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 import { API_URL } from '../config';
@@ -128,8 +128,9 @@ const SpecialistProfileView = ({ route, navigation }) => {
       if (Array.isArray(apps)) {
         const targetId = user?._id || userId;
         const found = apps.find((a) => {
-          const cs = a.currentSpecialist || a.currentSpecialist?._id;
-          return a.proposalStatus === 'active' && (String(cs) === String(targetId) || String(a.currentSpecialist) === String(targetId));
+          const specialist = a.proposedSpecialist || a.currentSpecialist;
+          return a.proposalStatus === 'active' && a.status === 'open'
+            && String(specialist?._id || specialist) === String(targetId);
         });
         if (found) {
           setHasActiveProposal(true);
@@ -202,7 +203,7 @@ const SpecialistProfileView = ({ route, navigation }) => {
     
     for (let i = 0; i < 5; i++) {
       stars.push(
-        <Ionicons
+        <Icon
           key={i}
           name={i < roundedRating ? 'star' : 'star-outline'}
           size={16}
@@ -242,8 +243,8 @@ const SpecialistProfileView = ({ route, navigation }) => {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={28} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Профиль</Text>
           <View style={{ width: 28 }} />
@@ -259,8 +260,8 @@ const SpecialistProfileView = ({ route, navigation }) => {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={28} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Профиль</Text>
           <View style={{ width: 28 }} />
@@ -276,8 +277,8 @@ const SpecialistProfileView = ({ route, navigation }) => {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Профиль специалиста</Text>
         {user && (
@@ -297,7 +298,7 @@ const SpecialistProfileView = ({ route, navigation }) => {
               <Image source={{ uri: avatarUri }} style={styles.avatar} />
             ) : (
               <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={48} color="#999" />
+                <Icon name="person" size={48} color="#999" />
               </View>
             );
           })()}
@@ -350,7 +351,7 @@ const SpecialistProfileView = ({ route, navigation }) => {
                       <Image source={{ uri: portfolioUri }} style={styles.portfolioImage} />
                     ) : (
                       <View style={styles.portfolioPlaceholder}>
-                        <Ionicons name="document" size={32} color="#999" />
+                        <Icon name="document" size={32} color="#999" />
                       </View>
                     )}
                   </View>
@@ -368,7 +369,7 @@ const SpecialistProfileView = ({ route, navigation }) => {
         {user.isVerified && (
           <View style={styles.section}>
             <View style={styles.verificationBadge}>
-              <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+              <Icon name="checkmark-circle" size={20} color="#4CAF50" />
               <Text style={styles.verificationText}>Профиль верифицирован</Text>
             </View>
           </View>

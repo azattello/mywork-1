@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 
 
 
@@ -21,7 +21,7 @@ export default function CatalogSpecial({navigation}) {
     />
    
 
-    <ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled">
             <View style={styles.gidContainer}>
                 <Text style={styles.h1}>Каталог специалистов</Text>
 
@@ -194,7 +194,7 @@ export default function CatalogSpecial({navigation}) {
                     <Text style={styles.h2}>Все услуги</Text>
                   </TouchableOpacity>
                 </View>
-                <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
+                <ScrollView keyboardShouldPersistTaps="handled" horizontal={true} showsHorizontalScrollIndicator={false}>
                   <TouchableOpacity style={styles.card1}>
                     <Image style={styles.cardImg} source={require('../assets/santex.jpg')}/>
                     <Text style={styles.cardText}>Сантехника</Text>

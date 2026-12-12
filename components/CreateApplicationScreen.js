@@ -12,7 +12,7 @@ import {
   FlatList,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import apiClient from '../utils/apiClient';
@@ -155,8 +155,8 @@ export default function CreateApplicationScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.wrapper}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={24} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Создать заказ</Text>
         <View style={{ width: 24 }} />
@@ -164,9 +164,9 @@ export default function CreateApplicationScreen({ navigation }) {
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <TouchableOpacity style={styles.cityRow} onPress={openCityChooser}>
-          <Ionicons name="location-outline" size={20} color="#666" />
+          <Icon name="location-outline" size={20} color="#666" />
           <Text style={styles.cityText}>{selectedCityName}</Text>
-          <Ionicons name="chevron-forward" size={18} color="#999" />
+          <Icon name="chevron-forward" size={18} color="#999" />
         </TouchableOpacity>
 
         <View style={styles.workModeRow}>
@@ -222,7 +222,7 @@ export default function CreateApplicationScreen({ navigation }) {
           <Text style={styles.label}>Категории ({selectedCatsCount})</Text>
           <TouchableOpacity style={styles.selectBtn} onPress={()=>setModals({...modals,categories:true})}>
             <Text style={styles.selectBtnText}>{selectedCatsCount>0?`Выбрано ${selectedCatsCount}`:'Выберите категории'}</Text>
-            <Ionicons name="chevron-down" size={18} color="#EC1B23"/>
+            <Icon name="chevron-down" size={18} color="#EC1B23"/>
           </TouchableOpacity>
         </View>
 
@@ -238,7 +238,7 @@ export default function CreateApplicationScreen({ navigation }) {
       <Modal visible={modals.categories} animationType="slide">
         <SafeAreaView style={{flex:1}}>
           <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={()=>setModals({...modals,categories:false})}><Ionicons name="close" size={24} color="#000"/></TouchableOpacity>
+            <TouchableOpacity hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Закрыть" onPress={()=>setModals({...modals,categories:false})}><Icon name="close" size={24} color="#000"/></TouchableOpacity>
             <Text style={{fontWeight:'700'}}>Выберите категории</Text>
             <View style={{width:24}}/>
           </View>
@@ -247,7 +247,7 @@ export default function CreateApplicationScreen({ navigation }) {
             return (
               <TouchableOpacity style={[styles.catItem, active&&{backgroundColor:'#FFF0F0'}]} onPress={()=>toggleCategory(item)}>
                 <Text style={{flex:1}}>{item.name}</Text>
-                {active && <Ionicons name="checkmark" size={20} color="#EC1B23"/>}
+                {active && <Icon name="checkmark" size={20} color="#EC1B23"/>}
               </TouchableOpacity>
             )
           }} />

@@ -1,42 +1,56 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Dimensions,
-  FlatList,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
+import { addNotificationHandler } from '../utils/socketService';
 import { Toast } from '../utils/ToastManager';
 
-const { width } = Dimensions.get('window');
+const EMPTY_STATS = {
+  totalApplications: 0,
+  activeApplications: 0,
+  completedApplications: 0,
+  unreadChats: 0,
+};
 
-const HomeCustomer = ({ navigation }) => {
+const normalizeStatus = (status) => {
+  const value = String(status || '').toLowerCase();
+  if (['new', 'open'].includes(value)) return 'open';
+  if (['agreed', 'in_progress'].includes(value)) return 'in_progress';
+  if (['completed', 'closed', 'cancelled'].includes(value)) return 'closed';
+  return value || 'open';
+};
+
+const statusLabels = {
+  open: { label: 'Открыта', color: '#188A62', background: '#E8F6F0' },
+  in_progress: { label: 'В работе', color: '#3867D6', background: '#EDF2FF' },
+  closed: { label: 'Закрыта', color: '#687385', background: '#EFF1F4' },
+};
+
+export default function HomeCustomer({ navigation }) {
   const [user, setUser] = useState(null);
-  const [stats, setStats] = useState({
-    totalApplications: 0,
-    activeApplications: 0,
-    completedApplications: 0,
-    unreadChats: 0,
-  });
+  const [stats, setStats] = useState(EMPTY_STATS);
   const [recentApplications, setRecentApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     loadHomeData();
+    return addNotificationHandler(() => loadHomeData(false));
   }, []);
 
-  const loadHomeData = async () => {
+  const loadHomeData = async (showLoader = true) => {
     try {
-      setLoading(true);
+      if (showLoader) setLoading(true);
 
       const userStr = await AsyncStorage.getItem('@currentUser');
       const fallbackUserStr = await AsyncStorage.getItem('@userData');
@@ -44,7 +58,7 @@ const HomeCustomer = ({ navigation }) => {
 
       if (!rawUser) {
         setUser(null);
-        setStats({ totalApplications: 0, activeApplications: 0, completedApplications: 0, unreadChats: 0 });
+        setStats(EMPTY_STATS);
         setRecentApplications([]);
         return;
       }
@@ -54,7 +68,7 @@ const HomeCustomer = ({ navigation }) => {
       setUser(currentUser);
 
       if (!currentUserId) {
-        setStats({ totalApplications: 0, activeApplications: 0, completedApplications: 0, unreadChats: 0 });
+        setStats(EMPTY_STATS);
         setRecentApplications([]);
         return;
       }
@@ -62,38 +76,34 @@ const HomeCustomer = ({ navigation }) => {
       const appsRes = await apiClient.get(`/api/applications/user/${currentUserId}`);
       const userApps = appsRes?.data?.data || appsRes?.data || [];
 
-      if (Array.isArray(userApps)) {
-        const normalizeStatus = (status) => {
-          const value = String(status || '').toLowerCase();
-          if (['new', 'open'].includes(value)) return 'open';
-          if (['agreed', 'in_progress'].includes(value)) return 'in_progress';
-          if (['completed', 'closed', 'cancelled'].includes(value)) return 'closed';
-          return value || 'open';
-        };
+      if (!Array.isArray(userApps)) {
+        setStats(EMPTY_STATS);
+        setRecentApplications([]);
+        return;
+      }
 
-        const stats = {
-          totalApplications: userApps.length,
-          activeApplications: userApps.filter((app) => ['open', 'in_progress'].includes(normalizeStatus(app.status))).length,
-          completedApplications: userApps.filter((app) => normalizeStatus(app.status) === 'closed').length,
-          unreadChats: 0,
-        };
+      setStats({
+        totalApplications: userApps.length,
+        activeApplications: userApps.filter((app) =>
+          ['open', 'in_progress'].includes(normalizeStatus(app.status))
+        ).length,
+        completedApplications: userApps.filter(
+          (app) => normalizeStatus(app.status) === 'closed'
+        ).length,
+        unreadChats: 0,
+      });
 
-        setStats(stats);
-
-        const recent = userApps.slice(0, 3).map((app) => ({
+      setRecentApplications(
+        userApps.slice(0, 3).map((app) => ({
           _id: app._id,
           title: app.title,
-          status: app.status,
+          status: normalizeStatus(app.status),
           budgetMin: app.budgetMin,
           budgetMax: app.budgetMax,
           createdAt: app.createdAt,
           responsesCount: Array.isArray(app.responses) ? app.responses.length : 0,
-        }));
-        setRecentApplications(recent);
-      } else {
-        setStats({ totalApplications: 0, activeApplications: 0, completedApplications: 0, unreadChats: 0 });
-        setRecentApplications([]);
-      }
+        }))
+      );
     } catch (error) {
       console.error('Error loading home data:', error);
       Toast.error('Не удалось загрузить данные');
@@ -104,56 +114,21 @@ const HomeCustomer = ({ navigation }) => {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadHomeData();
-    setRefreshing(false);
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'open':
-        return '#4CAF50';
-      case 'in_progress':
-        return '#2196F3';
-      case 'closed':
-        return '#999';
-      default:
-        return '#666';
+    try {
+      await loadHomeData(false);
+    } finally {
+      setRefreshing(false);
     }
   };
 
-  const getStatusText = (status) => {
-    switch (status) {
-      case 'open':
-        return 'Открыта';
-      case 'in_progress':
-        return 'В процессе';
-      case 'closed':
-        return 'Закрыта';
-      default:
-        return status;
-    }
-  };
-
-  const formatDate = (dateStr) => {
-    const date = new Date(dateStr);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (date.toDateString() === today.toDateString()) {
-      return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    } else if (date.toDateString() === yesterday.toDateString()) {
-      return 'Вчера';
-    } else {
-      return date.toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' });
-    }
-  };
+  const firstName = user?.name?.trim()?.split(/\s+/)[0];
+  const openApplications = () => navigation.navigate('Мои заявки');
 
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color="#EC1B23" />
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color="#D94B55" />
         </View>
       </SafeAreaView>
     );
@@ -162,150 +137,165 @@ const HomeCustomer = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#D94B55" />}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.greeting}>Добро пожаловать, {user?.name || 'гость'}!</Text>
-          <Text style={styles.date}>
-            {new Date().toLocaleDateString('ru-RU', {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </Text>
+        <View style={styles.topBar}>
+          <View>
+            <Text style={styles.eyebrow}>MYWORK · ДЛЯ ВАС</Text>
+            <Text style={styles.greeting}>{firstName ? `Привет, ${firstName}!` : 'Добро пожаловать!'}</Text>
+          </View>
+          <View style={styles.avatar}>
+            <Icon name="person-outline" size={21} color="#354052" />
+          </View>
         </View>
 
-        {/* Quick Stats */}
-        <View style={styles.statsContainer}>
+        <View style={styles.hero}>
+          <View style={styles.heroGlow} />
+          <View style={styles.heroTextBlock}>
+            <Text style={styles.heroEyebrow}>БЫСТРО И ПРОСТО</Text>
+            <Text style={styles.heroTitle}>Найдите своего специалиста</Text>
+            <Text style={styles.heroDescription}>
+              Опишите задачу — подходящие мастера откликнутся сами.
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.heroButton}
+            onPress={() => navigation.navigate('Создать заказ')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.heroButtonText}>Создать заявку</Text>
+            <Icon name="arrow-forward" size={18} color="#fff" />
+          </TouchableOpacity>
+          <View style={styles.heroIcon}>
+            <Icon name="sparkles-outline" size={28} color="#FFD9D8" />
+          </View>
+        </View>
+
+        <View style={styles.sectionHeading}>
+          <Text style={styles.sectionTitle}>Ваши заявки</Text>
+          <TouchableOpacity onPress={openApplications} activeOpacity={0.7} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityRole="button" accessibilityLabel="Все заявки">
+            <Text style={styles.link}>Все заявки</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.statsRow}>
           <View style={styles.statCard}>
-            <View style={[styles.statIcon, { backgroundColor: '#E3F2FD' }]}>
-              <Ionicons name="document-outline" size={24} color="#2196F3" />
+            <View style={[styles.statIcon, { backgroundColor: '#FFF0F0' }]}>
+              <Icon name="documents-outline" size={18} color="#D94B55" />
             </View>
             <Text style={styles.statValue}>{stats.totalApplications}</Text>
-            <Text style={styles.statLabel}>Заявок</Text>
+            <Text style={styles.statLabel}>Всего</Text>
           </View>
-
           <View style={styles.statCard}>
-            <View style={[styles.statIcon, { backgroundColor: '#E8F5E9' }]}>
-              <Ionicons name="flash-outline" size={24} color="#4CAF50" />
+            <View style={[styles.statIcon, { backgroundColor: '#EAF6F0' }]}>
+              <Icon name="time-outline" size={18} color="#188A62" />
             </View>
             <Text style={styles.statValue}>{stats.activeApplications}</Text>
-            <Text style={styles.statLabel}>Активных</Text>
+            <Text style={styles.statLabel}>Активные</Text>
           </View>
-
           <View style={styles.statCard}>
-            <View style={[styles.statIcon, { backgroundColor: '#FFF3E0' }]}>
-              <Ionicons name="checkmark-circle-outline" size={24} color="#FF9800" />
+            <View style={[styles.statIcon, { backgroundColor: '#EFF2FA' }]}>
+              <Icon name="checkmark-done-outline" size={18} color="#5269A9" />
             </View>
             <Text style={styles.statValue}>{stats.completedApplications}</Text>
-            <Text style={styles.statLabel}>Завершено</Text>
+            <Text style={styles.statLabel}>Готово</Text>
           </View>
         </View>
 
-        {/* Quick Actions */}
-        <View style={styles.actionsContainer}>
-          <Text style={styles.sectionTitle}>Быстрые действия</Text>
-          <View style={styles.actionsGrid}>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => navigation.navigate('Создать заказ')}
-            >
-              <View style={[styles.actionIcon, { backgroundColor: '#EC1B23' }]}>
-                <Ionicons name="add" size={28} color="#fff" />
-              </View>
-              <Text style={styles.actionLabel}>Создать{'\n'}заказ</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => navigation.navigate('SpecialistsCatalog')}
-            >
-              <View style={[styles.actionIcon, { backgroundColor: '#2196F3' }]}>
-                <Ionicons name="search-outline" size={28} color="#fff" />
-              </View>
-              <Text style={styles.actionLabel}>Каталог{'\n'}специалистов</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => navigation.navigate('Мои заявки')}
-            >
-              <View style={[styles.actionIcon, { backgroundColor: '#4CAF50' }]}>
-                <Ionicons name="list-outline" size={28} color="#fff" />
-              </View>
-              <Text style={styles.actionLabel}>Мои{'\n'}заявки</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => navigation.navigate('Чаты')}
-            >
-              <View style={[styles.actionIcon, { backgroundColor: '#FF9800' }]}>
-                <Ionicons name="chatbubble-outline" size={28} color="#fff" />
-              </View>
-              <Text style={styles.actionLabel}>Чаты</Text>
-            </TouchableOpacity>
-          </View>
+        <View style={styles.sectionHeading}>
+          <Text style={styles.sectionTitle}>Быстрый доступ</Text>
+        </View>
+        <View style={styles.shortcuts}>
+          <TouchableOpacity
+            style={styles.shortcut}
+            onPress={() => navigation.navigate('SpecialistsCatalog')}
+            activeOpacity={0.75}
+          >
+            <View style={[styles.shortcutIcon, { backgroundColor: '#EEF2FF' }]}>
+              <Icon name="search-outline" size={21} color="#5269A9" />
+            </View>
+            <Text style={styles.shortcutTitle}>Специалисты</Text>
+            <Text style={styles.shortcutSubtitle}>Найти мастера</Text>
+            <Icon name="chevron-forward" size={17} color="#9AA2AF" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.shortcut}
+            onPress={() => navigation.navigate('Чаты')}
+            activeOpacity={0.75}
+          >
+            <View style={[styles.shortcutIcon, { backgroundColor: '#EAF6F0' }]}>
+              <Icon name="chatbubble-ellipses-outline" size={20} color="#188A62" />
+            </View>
+            <Text style={styles.shortcutTitle}>Сообщения</Text>
+            <Text style={styles.shortcutSubtitle}>Ваши диалоги</Text>
+            <Icon name="chevron-forward" size={17} color="#9AA2AF" />
+          </TouchableOpacity>
         </View>
 
-        {/* Recent Applications */}
-        {recentApplications.length > 0 && (
-          <View style={styles.recentContainer}>
-            <View style={styles.recentHeader}>
-              <Text style={styles.sectionTitle}>Последние заявки</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Мои заявки')}>
-                <Text style={styles.seeAllLink}>Все</Text>
+        {recentApplications.length > 0 ? (
+          <View style={styles.recentSection}>
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Недавние заявки</Text>
+              <TouchableOpacity onPress={openApplications} activeOpacity={0.7} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} accessibilityRole="button" accessibilityLabel="Все заявки">
+                <Text style={styles.link}>Показать все</Text>
               </TouchableOpacity>
             </View>
-
-            <View style={styles.applicationsList}>
-              {recentApplications.map((app) => (
+            {recentApplications.map((app) => {
+              const status = statusLabels[app.status] || statusLabels.open;
+              const hasBudget = Number(app.budgetMin) > 0 && Number(app.budgetMax) > 0;
+              return (
                 <TouchableOpacity
                   key={app._id}
-                  style={styles.appCard}
+                  style={styles.applicationCard}
                   onPress={() =>
                     navigation.navigate('ApplicationDetailScreen', { applicationId: app._id })
                   }
+                  activeOpacity={0.75}
                 >
-                  <View style={styles.appContent}>
-                    <Text style={styles.appTitle} numberOfLines={1}>
-                      {app.title}
+                  <View style={styles.applicationTop}>
+                    <Text style={styles.applicationTitle} numberOfLines={1}>
+                      {app.title || 'Новая заявка'}
                     </Text>
-                    <Text style={styles.appMeta}>
-                      {app.budgetMin > 0 && app.budgetMax > 0
-                        ? `${app.budgetMin} - ${app.budgetMax} ₸`
-                        : 'Бюджет не указан'}
-                    </Text>
-                    <Text style={styles.appDate}>💬 {app.responsesCount || 0} откликов</Text>
-                    <Text style={styles.appDate}>{formatDate(app.createdAt)}</Text>
-                  </View>
-                  <View style={styles.appStatus}>
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        { backgroundColor: getStatusColor(app.status) },
-                      ]}
-                    >
-                      <Text style={styles.statusText}>{getStatusText(app.status)}</Text>
+                    <View style={[styles.statusBadge, { backgroundColor: status.background }]}>
+                      <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
                     </View>
                   </View>
+                  <Text style={styles.applicationMeta}>
+                    {hasBudget ? `${app.budgetMin}–${app.budgetMax} ₸` : 'Бюджет не указан'}
+                  </Text>
+                  <View style={styles.applicationFooter}>
+                    <View style={styles.responseCount}>
+                      <Icon name="chatbubble-outline" size={14} color="#7C8797" />
+                      <Text style={styles.metaText}>{app.responsesCount} откликов</Text>
+                    </View>
+                    <Text style={styles.metaText}>
+                      {app.createdAt
+                        ? new Date(app.createdAt).toLocaleDateString('ru-RU', {
+                            day: 'numeric',
+                            month: 'short',
+                          })
+                        : ''}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
-              ))}
-            </View>
+              );
+            })}
           </View>
-        )}
-
-        {/* Empty State */}
-        {stats.totalApplications === 0 && (
+        ) : (
           <View style={styles.emptyState}>
-            <Ionicons name="document-outline" size={64} color="#ccc" />
-            <Text style={styles.emptyTitle}>Нет заявок</Text>
-            <Text style={styles.emptyText}>Создайте вашу первую заявку, чтобы начать</Text>
+            <View style={styles.emptyIcon}>
+              <Icon name="document-text-outline" size={25} color="#D94B55" />
+            </View>
+            <Text style={styles.emptyTitle}>Заявок пока нет</Text>
+            <Text style={styles.emptyText}>
+              Создайте первую — и специалисты смогут предложить свою помощь.
+            </Text>
             <TouchableOpacity
               style={styles.emptyButton}
               onPress={() => navigation.navigate('Создать заказ')}
+              activeOpacity={0.85}
             >
               <Text style={styles.emptyButtonText}>Создать заявку</Text>
             </TouchableOpacity>
@@ -314,209 +304,298 @@ const HomeCustomer = ({ navigation }) => {
       </ScrollView>
     </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#F6F7F9',
   },
-  centerContent: {
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 28,
+  },
+  loading: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-    backgroundColor: '#fff',
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  eyebrow: {
+    color: '#8B95A4',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    marginBottom: 5,
   },
   greeting: {
+    color: '#202938',
     fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E9ECF1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hero: {
+    minHeight: 224,
+    overflow: 'hidden',
+    borderRadius: 25,
+    backgroundColor: '#202B43',
+    padding: 22,
+    justifyContent: 'space-between',
+    marginBottom: 28,
+  },
+  heroGlow: {
+    position: 'absolute',
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    right: -66,
+    top: -64,
+    backgroundColor: '#34425F',
+  },
+  heroTextBlock: {
+    maxWidth: '82%',
+  },
+  heroEyebrow: {
+    color: '#F5B8B8',
+    fontSize: 10,
     fontWeight: '700',
-    color: '#333',
-    marginBottom: 4,
+    letterSpacing: 1.1,
+    marginBottom: 9,
   },
-  date: {
-    fontSize: 12,
-    color: '#999',
-    textTransform: 'capitalize',
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 23,
+    lineHeight: 29,
+    fontWeight: '800',
+    letterSpacing: -0.4,
   },
-  statsContainer: {
+  heroDescription: {
+    color: '#D3D9E5',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 7,
+  },
+  heroButton: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    borderRadius: 14,
+    backgroundColor: '#D94B55',
+    paddingHorizontal: 15,
     flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: '#f5f5f5',
+    alignItems: 'center',
+    gap: 10,
+  },
+  heroButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  heroIcon: {
+    position: 'absolute',
+    right: 20,
+    top: 20,
+    width: 43,
+    height: 43,
+    borderRadius: 15,
+    backgroundColor: '#FFFFFF14',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionHeading: {
+    minHeight: 26,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 13,
+  },
+  sectionTitle: {
+    color: '#202938',
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  link: {
+    color: '#D94B55',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 27,
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    marginHorizontal: 4,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    minHeight: 112,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 19,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: '#EEF0F4',
   },
   statIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
+    width: 32,
+    height: 32,
+    borderRadius: 11,
     alignItems: 'center',
-    marginBottom: 8,
+    justifyContent: 'center',
+    marginBottom: 9,
   },
   statValue: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#333',
+    color: '#202938',
+    fontSize: 20,
+    fontWeight: '800',
   },
   statLabel: {
+    color: '#7C8797',
     fontSize: 11,
-    color: '#999',
-    marginTop: 4,
+    fontWeight: '500',
+    marginTop: 2,
   },
-  actionsContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 20,
+  shortcuts: {
+    gap: 10,
+    marginBottom: 27,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 12,
-  },
-  actionsGrid: {
+  shortcut: {
+    minHeight: 72,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#EEF0F4',
+    paddingHorizontal: 13,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  actionButton: {
-    width: '48%',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 8,
     alignItems: 'center',
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
   },
-  actionIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  shortcutIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
+    marginRight: 12,
   },
-  actionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#333',
-    textAlign: 'center',
+  shortcutTitle: {
+    color: '#273142',
+    fontSize: 13,
+    fontWeight: '700',
   },
-  recentContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 20,
+  shortcutSubtitle: {
+    position: 'absolute',
+    left: 67,
+    bottom: 14,
+    color: '#8B95A4',
+    fontSize: 11,
   },
-  recentHeader: {
+  recentSection: {
+    marginBottom: 8,
+  },
+  applicationCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: '#EEF0F4',
+    marginBottom: 10,
+  },
+  applicationTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
-  },
-  seeAllLink: {
-    fontSize: 12,
-    color: '#EC1B23',
-    fontWeight: '600',
-  },
-  applicationsList: {
     gap: 8,
   },
-  appCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  appContent: {
+  applicationTitle: {
     flex: 1,
-  },
-  appTitle: {
+    color: '#273142',
     fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  appMeta: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 2,
-  },
-  appDate: {
-    fontSize: 11,
-    color: '#999',
-  },
-  appStatus: {
-    marginLeft: 8,
+    fontWeight: '700',
   },
   statusBadge: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 6,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
   statusText: {
     fontSize: 10,
-    fontWeight: '600',
-    color: '#fff',
+    fontWeight: '700',
+  },
+  applicationMeta: {
+    color: '#5D6878',
+    fontSize: 12,
+    marginTop: 8,
+  },
+  applicationFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  responseCount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  metaText: {
+    color: '#8B95A4',
+    fontSize: 11,
   },
   emptyState: {
     alignItems: 'center',
-    paddingVertical: 60,
-    paddingHorizontal: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EEF0F4',
+    paddingHorizontal: 24,
+    paddingVertical: 25,
+    marginTop: 4,
+  },
+  emptyIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    backgroundColor: '#FFF0F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#333',
-    marginTop: 16,
-    marginBottom: 8,
+    color: '#202938',
+    fontSize: 16,
+    fontWeight: '800',
   },
   emptyText: {
-    fontSize: 14,
-    color: '#999',
+    color: '#7C8797',
+    fontSize: 12,
+    lineHeight: 18,
     textAlign: 'center',
-    marginBottom: 24,
+    marginTop: 7,
+    marginBottom: 16,
   },
   emptyButton: {
-    backgroundColor: '#EC1B23',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
+    minHeight: 42,
+    borderRadius: 13,
+    backgroundColor: '#D94B55',
+    paddingHorizontal: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 14,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
-
-export default HomeCustomer;

@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
@@ -75,7 +75,7 @@ export default function Home({navigation}) {
       <StatusBar
         backgroundColor="#fff"
       />
-      <ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled">
 
             <View style={styles.header}>
 
@@ -84,7 +84,7 @@ export default function Home({navigation}) {
               <Text style={styles.title}>Что нужно сделать?</Text>
               <View style={styles.inputContainer}>
 
-              <Ionicons size={25} color={'#ABABAB'} name="search-outline"></Ionicons>
+              <Icon size={25} color={'#ABABAB'} name="search-outline"></Icon>
 
                 <TextInput
                 style={styles.input}
@@ -99,7 +99,7 @@ export default function Home({navigation}) {
                 <View style={styles.container}>
 
                   <TouchableOpacity style={styles.touchButton} onPress={AddRef}>
-                    <Ionicons size={30} color={'#fff'} name="add-outline"></Ionicons>
+                    <Icon size={30} color={'#fff'} name="add-outline"></Icon>
                     <Text style={styles.buttonText}>Создать заявку</Text>
                   </TouchableOpacity>
 
@@ -112,7 +112,7 @@ export default function Home({navigation}) {
                       <Text style={styles.h2}>Все услуги</Text>
                     </TouchableOpacity>
                   </View>
-                  <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal={true} showsHorizontalScrollIndicator={false}>
                     <TouchableOpacity style={styles.card1}>
                       <Image style={styles.cardImg} source={require('../assets/service1.jpg')}/>
                       <Text style={styles.cardText}>Курьерские услуги</Text>
@@ -154,7 +154,7 @@ export default function Home({navigation}) {
                       <Text style={styles.h2}>Все услуги</Text>
                     </TouchableOpacity>
                   </View>
-                  <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal={true} showsHorizontalScrollIndicator={false}>
                     <TouchableOpacity style={styles.card1}>
                       <Image style={styles.cardImg} source={require('../assets/service6.jpg')}/>
                       <Text style={styles.cardText}>Видеомонтаж</Text>
@@ -197,7 +197,7 @@ export default function Home({navigation}) {
                     </TouchableOpacity>
                   </View>
 
-                  <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal={true} showsHorizontalScrollIndicator={false}>
                     <TouchableOpacity style={styles.card1}>
                       <Image style={styles.cardImg} source={require('../assets/santex.jpg')}/>
                       <Text style={styles.cardText}>Сантехника</Text>
@@ -237,7 +237,7 @@ export default function Home({navigation}) {
                     <Text style={styles.collapsText}>
                       mywork.kz платный?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
 
@@ -245,49 +245,49 @@ export default function Home({navigation}) {
                     <Text style={styles.collapsText}>
                       Как выбрать специалиста?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.collaps}>
                     <Text style={styles.collapsText}>
                       Как оставить заявку?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.collaps}>
                     <Text style={styles.collapsText}>
                     Как узнать опыт специалиста?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.collaps}>
                     <Text style={styles.collapsText}>
                       Как оставить заявку?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.collaps}>
                     <Text style={styles.collapsText}>
                       Как обработать отклики?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.collaps}>
                     <Text style={styles.collapsText}>
                       Как изменить номера телефона?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.collaps}>
                     <Text style={styles.collapsText}>
                       Как восстановить пароль?
                     </Text>
-                    <Ionicons style={styles.collapsIcon} name="chevron-down-outline" size={20}></Ionicons>
+                    <Icon style={styles.collapsIcon} name="chevron-down-outline" size={20}></Icon>
                     
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.h2Container}>

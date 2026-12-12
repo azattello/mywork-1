@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -14,13 +14,28 @@ import {
   Dimensions,
   ScrollView,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
-import { io } from 'socket.io-client';
-import { API_URL } from '../config';
+import { connectSocket } from '../utils/socketService';
+import ComplaintModal from './ComplaintModal';
+import CancelOrderModal from './CancelOrderModal';
 
 const { width } = Dimensions.get('window');
+
+const toId = (value) => String(value?._id || value?.id || value || '');
+
+// Своё сообщение приходит и ответом API, и через сокет
+const addMessage = (messages, message) => (
+  messages.some((item) => item._id === message._id)
+    ? messages
+    : [...messages, message].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+);
+
+const markAsRead = (message, userId) => {
+  if (message.isRead || toId(message.to) !== toId(userId)) return;
+  apiClient.patch(`/api/messages/${message._id}/read`).catch(() => {});
+};
 
 const ChatScreen = ({ route, navigation }) => {
   const routeParams = route?.params || {};
@@ -39,15 +54,65 @@ const ChatScreen = ({ route, navigation }) => {
   const [response, setResponse] = useState(null);
   const [responseLoading, setResponseLoading] = useState(false);
   const [cardExpanded, setCardExpanded] = useState(false);
+  const [complaintVisible, setComplaintVisible] = useState(false);
+  const [cancelVisible, setCancelVisible] = useState(false);
   const [applicationTitle, setApplicationTitle] = useState(route?.params?.applicationTitle || 'Заявка');
 
   const getUserId = (user) => user?._id || user?.id || null;
   const currentUserId = getUserId(currentUser);
   const normalizedRole = currentUser?.role === 'specialist' || currentUser?.role === 'profi' || currentUser?.activeRole === 'specialist' ? 'specialist' : 'user';
 
-  const socketRef = useRef(null);
+  // Подписка на события чата, возвращает функцию отписки
+  const subscribeToChat = (convId, user) => {
+    const socket = connectSocket();
+    const join = () => socket.emit('join', convId);
+    const refreshOrder = () => {
+      if (!applicationId) return;
+      loadApplicationData(applicationId);
+      loadResponseData(applicationId, user);
+    };
+    const onOrderEvent = (payload) => {
+      if (String(payload?.applicationId) === String(applicationId)) refreshOrder();
+    };
+
+    const handlers = {
+      // Пока связи не было, события могли пропасть
+      connect: () => {
+        join();
+        loadMessages(convId, user);
+        refreshOrder();
+      },
+      message: (payload) => {
+        const incoming = payload?.message;
+        if (!incoming || String(payload.conversation) !== String(convId)) return;
+
+        setMessages(prev => addMessage(prev, incoming));
+        if (incoming.systemEventType === 'order_cancelled') refreshOrder();
+        markAsRead(incoming, user);
+      },
+      unlock_chat: (payload) => {
+        if (String(payload?.conversation) === String(convId)) loadMessages(convId, user);
+      },
+      proposal_selected: onOrderEvent,
+      proposal_confirmed: onOrderEvent,
+      proposal_declined: onOrderEvent,
+      work_marked_complete: onOrderEvent,
+      work_accepted: onOrderEvent,
+    };
+
+    Object.entries(handlers).forEach(([event, handler]) => socket.on(event, handler));
+    if (socket.connected) join();
+
+    return () => {
+      Object.entries(handlers).forEach(([event, handler]) => socket.off(event, handler));
+      if (socket.connected) socket.emit('leave', convId);
+    };
+  };
 
   useEffect(() => {
+    let active = true;
+    let unsubscribe = () => {};
+
     const loadChat = async () => {
       try {
         if (!otherUserId) {
@@ -60,9 +125,31 @@ const ChatScreen = ({ route, navigation }) => {
         }
 
         const userStr = await AsyncStorage.getItem('@currentUser');
-        if (userStr) {
-          const user = JSON.parse(userStr);
-          const normalizedUser = { ...user, _id: user?._id || user?.id };
+        const storedUser = userStr ? JSON.parse(userStr) : null;
+        const normalizedUser = storedUser
+          ? { ...storedUser, _id: storedUser?._id || storedUser?.id }
+          : null;
+
+        if (routeParams.demoMode) {
+          const demoUser = normalizedUser || {
+            _id: 'demo-current-user',
+            name: 'Вы',
+            role: 'user',
+          };
+          setCurrentUser(demoUser);
+          setOtherUser({
+            _id: otherUserId,
+            name: otherUserName || 'Специалист',
+          });
+          setCurrentConversationId(conversationId || 'demo-conversation');
+          setMessages(Array.isArray(routeParams.demoMessages) ? routeParams.demoMessages : []);
+          setApplication(null);
+          setResponse(null);
+          setApplicationTitle('Пример переписки');
+          return;
+        }
+
+        if (normalizedUser) {
           setCurrentUser(normalizedUser);
 
           try {
@@ -78,98 +165,36 @@ const ChatScreen = ({ route, navigation }) => {
           let convId = conversationId;
           const validCurrentUserId = normalizedUser?._id || normalizedUser?.id;
 
-          if (!convId && applicationId && validCurrentUserId && otherUserId) {
+          if (!convId && validCurrentUserId && otherUserId) {
             const response = await apiClient.post('/api/conversations', {
               participants: [validCurrentUserId, otherUserId],
-              applicationId: applicationId,
+              ...(applicationId ? { applicationId } : {}),
             });
             const conv = response?.data?.data || response?.data || null;
             convId = conv?._id || conv?.id || convId;
             setCurrentConversationId(convId);
           }
 
+          if (!active) return;
+          if (convId) unsubscribe = subscribeToChat(convId, normalizedUser);
+
           const chatLoadTasks = [];
 
           if (convId) {
-            chatLoadTasks.push(loadMessages(convId));
+            chatLoadTasks.push(loadMessages(convId, normalizedUser));
           } else {
             setMessages([]);
           }
 
           if (applicationId) {
             chatLoadTasks.push(loadApplicationData(applicationId));
-            chatLoadTasks.push(loadResponseData(applicationId, validCurrentUserId || user?._id || user?.id));
+            chatLoadTasks.push(loadResponseData(applicationId, normalizedUser));
           } else {
             setResponse(null);
           }
 
           if (chatLoadTasks.length > 0) {
             await Promise.allSettled(chatLoadTasks);
-          }
-
-          try {
-            if (!socketRef.current) {
-              socketRef.current = io(API_URL, { transports: ['websocket'] });
-            }
-            if (socketRef.current && convId) {
-              socketRef.current.emit('join', convId);
-              socketRef.current.off('message');
-              socketRef.current.off('unlock_chat');
-              socketRef.current.off('proposal_selected');
-              socketRef.current.off('proposal_confirmed');
-              socketRef.current.off('proposal_declined');
-              socketRef.current.off('work_marked_complete');
-              socketRef.current.off('work_accepted');
-              
-              socketRef.current.on('message', (payload) => {
-                const incoming = payload?.message || payload;
-                if (!incoming) return;
-                const convIdStr = convId.toString();
-                if (payload?.conversation && payload.conversation.toString() !== convIdStr) return;
-
-                setMessages(prev => {
-                  if (prev.find(m => m._id === incoming._id)) return prev;
-                  return [...prev, incoming].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-                });
-
-                if (!incoming.isRead && incoming.from !== user?._id) {
-                  apiClient.patch(`/api/messages/${incoming._id}/read`).catch(() => {});
-                }
-              });
-
-              socketRef.current.on('unlock_chat', (payload) => {
-                console.log('Chat unlocked:', payload);
-                setAccessDenied(false);
-                loadMessages(convId);
-              });
-
-              socketRef.current.on('proposal_selected', () => {
-                console.log('Proposal selected by client');
-                if (applicationId) loadResponseData(applicationId, user._id);
-              });
-
-              socketRef.current.on('proposal_confirmed', () => {
-                console.log('Proposal confirmed by specialist');
-                if (applicationId) loadResponseData(applicationId, user._id);
-              });
-
-              socketRef.current.on('proposal_declined', () => {
-                console.log('Proposal declined by specialist');
-                if (applicationId) loadResponseData(applicationId, user._id);
-              });
-
-              socketRef.current.on('work_marked_complete', () => {
-                console.log('Work marked complete');
-                if (applicationId) loadApplicationData(applicationId);
-              });
-
-              socketRef.current.on('work_accepted', () => {
-                console.log('Work accepted');
-                if (applicationId) loadApplicationData(applicationId);
-              });
-            }
-          } catch (err) {
-            console.log('Socket init error', err);
           }
         }
       } catch (error) {
@@ -182,35 +207,25 @@ const ChatScreen = ({ route, navigation }) => {
 
     loadChat();
 
-    const otherUserInterval = setInterval(() => {
-      if (otherUserId) {
-        apiClient.get(`/api/auth/user/${otherUserId}`)
-          .then(res => {
-            const otherUserData = res?.data?.data || res?.data || null;
-            if (otherUserData) {
-              setOtherUser(otherUserData);
-            }
-          })
-          .catch(() => {});
-      }
-    }, 5000);
+    const otherUserInterval = routeParams.demoMode
+      ? null
+      : setInterval(() => {
+          if (otherUserId) {
+            apiClient.get(`/api/auth/user/${otherUserId}`)
+              .then(res => {
+                const otherUserData = res?.data?.data || res?.data || null;
+                if (otherUserData) {
+                  setOtherUser(otherUserData);
+                }
+              })
+              .catch(() => {});
+          }
+        }, 5000);
 
     return () => {
-      try {
-        if (socketRef.current && currentConversationId) {
-          socketRef.current.emit('leave', currentConversationId);
-        }
-        if (socketRef.current) {
-          socketRef.current.off('message');
-          socketRef.current.off('unlock_chat');
-          socketRef.current.off('proposal_selected');
-          socketRef.current.off('proposal_confirmed');
-          socketRef.current.off('proposal_declined');
-          socketRef.current.off('work_marked_complete');
-          socketRef.current.off('work_accepted');
-        }
-      } catch (e) {}
-      clearInterval(otherUserInterval);
+      active = false;
+      unsubscribe();
+      if (otherUserInterval) clearInterval(otherUserInterval);
     };
   }, [conversationId, otherUserId, applicationId]);
 
@@ -243,7 +258,8 @@ const ChatScreen = ({ route, navigation }) => {
     }
   };
 
-  const loadResponseData = async (appId, userId) => {
+  // user передаётся явно: при первой загрузке currentUser в замыкании ещё пустой
+  const loadResponseData = async (appId, user = currentUser) => {
     if (!appId) {
       setResponse(null);
       return;
@@ -251,9 +267,9 @@ const ChatScreen = ({ route, navigation }) => {
 
     try {
       setResponseLoading(true);
-      const currentRole = currentUser?.role || currentUser?.activeRole || 'user';
-      const effectiveRole = currentRole === 'specialist' || currentRole === 'profi' || currentUser?.activeRole === 'specialist' ? 'specialist' : 'user';
-      const targetUserId = effectiveRole === 'specialist' ? (userId || currentUser?._id || currentUser?.id) : otherUserId;
+      const currentRole = user?.role || user?.activeRole || 'user';
+      const effectiveRole = currentRole === 'specialist' || currentRole === 'profi' || user?.activeRole === 'specialist' ? 'specialist' : 'user';
+      const targetUserId = effectiveRole === 'specialist' ? getUserId(user) : otherUserId;
       if (!targetUserId) {
         setResponse(null);
         return;
@@ -288,7 +304,7 @@ const ChatScreen = ({ route, navigation }) => {
     }
   };
 
-  const loadMessages = async (convId) => {
+  const loadMessages = async (convId, user = currentUser) => {
     if (!convId) {
       setMessages([]);
       setAccessDenied(false);
@@ -302,11 +318,7 @@ const ChatScreen = ({ route, navigation }) => {
       if (Array.isArray(list)) {
         setMessages(list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)));
         
-        list.forEach(msg => {
-          if (!msg.isRead && msg.from !== currentUser?._id) {
-            apiClient.patch(`/api/messages/${msg._id}/read`).catch(() => {});
-          }
-        });
+        list.forEach(msg => markAsRead(msg, user));
       }
     } catch (error) {
       if (error?.response?.status === 403) {
@@ -348,7 +360,7 @@ const ChatScreen = ({ route, navigation }) => {
       setResponseLoading(true);
       await apiClient.post(`/api/applications/${applicationId}/responses/${response._id}/accept`);
       await new Promise(resolve => setTimeout(resolve, 500)); // Wait for server update
-      await loadResponseData(applicationId, currentUser._id);
+      await loadResponseData(applicationId);
       await loadApplicationData(applicationId);
       Alert.alert('Успешно', 'Вы выбрали этого специалиста. Ожидается его подтверждение.');
     } catch (err) {
@@ -369,8 +381,8 @@ const ChatScreen = ({ route, navigation }) => {
         onPress: async () => {
           try {
             setResponseLoading(true);
-            await apiClient.post(`/api/applications/${applicationId}/responses/${response._id}/decline`);
-            await loadResponseData(applicationId, currentUser._id);
+            await apiClient.post(`/api/applications/${applicationId}/responses/${response._id}/reject`);
+            await loadResponseData(applicationId);
             await loadApplicationData(applicationId);
             Alert.alert('Успешно', 'Вы отклонили этого специалиста.');
           } catch (err) {
@@ -390,7 +402,7 @@ const ChatScreen = ({ route, navigation }) => {
       setResponseLoading(true);
       await apiClient.post(`/api/applications/${applicationId}/responses/${response._id}/confirm`);
       await new Promise(resolve => setTimeout(resolve, 500)); // Wait for server update
-      await loadResponseData(applicationId, currentUser._id);
+      await loadResponseData(applicationId);
       await loadApplicationData(applicationId);
       Alert.alert('Успешно', 'Вы подтвердили выбор. Заказ перешёл в статус "в работе".');
     } catch (err) {
@@ -412,7 +424,7 @@ const ChatScreen = ({ route, navigation }) => {
           try {
             setResponseLoading(true);
             await apiClient.post(`/api/applications/${applicationId}/responses/${response._id}/decline`);
-            await loadResponseData(applicationId, currentUser._id);
+            await loadResponseData(applicationId);
             await loadApplicationData(applicationId);
             Alert.alert('Успешно', 'Вы отклонили этот заказ.');
           } catch (err) {
@@ -482,9 +494,23 @@ const ChatScreen = ({ route, navigation }) => {
       return;
     }
 
+    const messageContent = messageText.trim();
+    if (routeParams.demoMode) {
+      const demoMessage = {
+        _id: `demo-message-${Date.now()}`,
+        from: currentUserId,
+        to: otherUserId,
+        text: messageContent,
+        createdAt: new Date().toISOString(),
+        isRead: false,
+      };
+      setMessages((previousMessages) => [...previousMessages, demoMessage]);
+      setMessageText('');
+      return;
+    }
+
     try {
       setSending(true);
-      const messageContent = messageText.trim();
       setMessageText('');
 
       try {
@@ -495,7 +521,7 @@ const ChatScreen = ({ route, navigation }) => {
         });
         const msg = response?.data?.data || response?.data || null;
         if (msg) {
-          setMessages([...messages, msg]);
+          setMessages((previousMessages) => addMessage(previousMessages, msg));
         }
       } catch (restError) {
         console.error('Error sending message:', restError);
@@ -613,12 +639,17 @@ const ChatScreen = ({ route, navigation }) => {
       app.pendingSpecialistConfirmation &&
       isProposedSpecialist;
 
+    const isOwner = String(app.user?._id || app.user || '') === String(currentUser?._id || currentUser?.id);
+    const canCancelOrder = app.status === 'in_progress' && !app.workAccepted && (isOwner || isCurrentSpecialist);
+
     const statusColor = 
+      app.cancelledAt ? '#F44336' :
       app.status === 'open' ? '#4CAF50' :
       app.status === 'in_progress' ? '#FF9800' :
       '#2196F3';
 
     const statusLabel = 
+      app.cancelledAt ? 'Отменена' :
       app.status === 'open' ? 'Открыта' :
       app.status === 'in_progress' ? 'В работе' :
       'Завершена';
@@ -655,7 +686,7 @@ const ChatScreen = ({ route, navigation }) => {
               )}
             </View>
           </View>
-          <Ionicons 
+          <Icon 
             name="chevron-forward" 
             size={20} 
             color="#EC1B23" 
@@ -753,6 +784,15 @@ const ChatScreen = ({ route, navigation }) => {
                   loading: false,
                 })
               )}
+
+              {canCancelOrder && (
+                renderActionButton({
+                  label: 'Отменить заказ',
+                  variant: 'declineBtn',
+                  onPress: () => setCancelVisible(true),
+                  disabled: responseLoading,
+                })
+              )}
             </View>
           </View>
         )}
@@ -765,8 +805,8 @@ const ChatScreen = ({ route, navigation }) => {
       <View style={styles.container}>
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.chatHeader}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-              <Ionicons name="chevron-back" size={28} color="#000" />
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+              <Icon name="chevron-back" size={28} color="#000" />
             </TouchableOpacity>
             <View style={styles.headerTitleContainer}>
               <Text style={styles.headerTitle}>{otherUserName}</Text>
@@ -791,21 +831,45 @@ const ChatScreen = ({ route, navigation }) => {
       {/* Header */}
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.chatHeader}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="chevron-back" size={28} color="#000" />
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+            <Icon name="chevron-back" size={28} color="#000" />
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
             <Text style={styles.headerTitle}>{otherUserName}</Text>
             <Text style={styles.headerSubtitle}>{getOnlineStatus()}</Text>
           </View>
-          <View style={{ width: 28 }} />
+          {application?._id && otherUserId ? (
+            <TouchableOpacity
+              onPress={() => setComplaintVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Пожаловаться"
+            >
+              <Icon name="flag-outline" size={24} color="#000" />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 28 }} />
+          )}
         </View>
       </SafeAreaView>
+
+      <ComplaintModal
+        visible={complaintVisible}
+        onClose={() => setComplaintVisible(false)}
+        applicationId={applicationId}
+        reportedUserId={otherUserId}
+      />
+
+      <CancelOrderModal
+        visible={cancelVisible}
+        onClose={() => setCancelVisible(false)}
+        applicationId={applicationId}
+        onCancelled={() => loadApplicationData(applicationId)}
+      />
 
       {accessDenied ? (
         <View style={styles.accessDeniedContainer}>
           {renderApplicationCard()}
-          <Ionicons name="lock-closed" size={64} color="#999" style={styles.lockIcon} />
+          <Icon name="lock-closed" size={64} color="#999" style={styles.lockIcon} />
           <Text style={styles.accessDeniedTitle}>Доступ закрыт</Text>
           <Text style={styles.accessDeniedText}>
             Вы сможете просмотреть переписку после того, как клиент отправит первое сообщение.
@@ -852,11 +916,13 @@ const ChatScreen = ({ route, navigation }) => {
                 ]}
                 onPress={handleSendMessage}
                 disabled={!messageText.trim() || sending}
+                accessibilityRole="button"
+                accessibilityLabel="Отправить сообщение"
               >
                 {sending ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Ionicons name="send" size={20} color="#fff" />
+                  <Icon name="send" size={20} color="#fff" />
                 )}
               </TouchableOpacity>
             </View>

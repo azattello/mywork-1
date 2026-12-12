@@ -1,10 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import {View, Image, StyleSheet, Text, SafeAreaView, ScrollView, TextInput, TouchableOpacity, FlatList} from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from '../components/Icon';
 // import AppsList from './appsList';
 
-import axios from 'axios/dist/axios.min.js';
+import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config';
 
@@ -46,7 +46,7 @@ export default function NoActiveAppsPro({navigation}) {
       <View style={styles.info}>
         <Text >8 откликов</Text>
         <View style={styles.eyeInfo}>
-          <Ionicons size={15} name="eye-outline"></Ionicons>
+          <Icon size={15} name="eye-outline"></Icon>
           <Text style={styles.infoText}>75</Text>
         </View>
       </View>

@@ -13,7 +13,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import * as ImagePicker from 'expo-image-picker';
 import apiClient from '../utils/apiClient';
 
@@ -113,7 +113,7 @@ const ReviewScreen = ({ navigation, route }) => {
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#111827" />
+            <Icon name="arrow-back" size={24} color="#111827" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Оставить отзыв</Text>
           <View style={{ width: 24 }} />
@@ -129,7 +129,7 @@ const ReviewScreen = ({ navigation, route }) => {
           <View style={styles.ratingRow}>
             {[1, 2, 3, 4, 5].map((star) => (
               <TouchableOpacity key={star} onPress={() => setRating(star)} activeOpacity={0.8}>
-                <Ionicons
+                <Icon
                   name={star <= rating ? 'star' : 'star-outline'}
                   size={34}
                   color={star <= rating ? '#FBBF24' : '#D1D5DB'}
@@ -155,7 +155,7 @@ const ReviewScreen = ({ navigation, route }) => {
           <Text style={styles.helperText}>{text.length}/500</Text>
 
           <TouchableOpacity style={styles.uploadButton} onPress={handlePickImage}>
-            <Ionicons name="image-outline" size={20} color="#1F2937" />
+            <Icon name="image-outline" size={20} color="#1F2937" />
             <Text style={styles.uploadButtonText}>
               {imageUri ? 'Сменить фото' : 'Прикрепить фото'}
             </Text>
@@ -165,7 +165,7 @@ const ReviewScreen = ({ navigation, route }) => {
             <View style={styles.imageWrap}>
               <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
               <TouchableOpacity style={styles.removeImageButton} onPress={() => setImageUri(null)}>
-                <Ionicons name="close-circle" size={24} color="#111827" />
+                <Icon name="close-circle" size={24} color="#111827" />
               </TouchableOpacity>
             </View>
           ) : null}

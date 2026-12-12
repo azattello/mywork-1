@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { SafeAreaView, View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 
 export default function EditProfileScreen({ navigation, route }) {
@@ -158,14 +158,14 @@ export default function EditProfileScreen({ navigation, route }) {
   return (
     <SafeAreaView style={s.wrapper}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={28} color="#000" />
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Назад">
+          <Icon name="chevron-back" size={28} color="#000" />
         </TouchableOpacity>
         <Text style={s.title}>Редактировать профиль</Text>
         <View style={{ width: 28 }} />
       </View>
 
-      <ScrollView style={s.body}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={s.body}>
         <View style={s.inputGroup}>
           <Text style={s.inputLabel}>Имя</Text>
           <TextInput
@@ -208,7 +208,7 @@ export default function EditProfileScreen({ navigation, route }) {
             <Text style={s.pickerButtonText}>
               {editForm.cityName || 'Выбрать город'}
             </Text>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
+            <Icon name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
         </View>
 

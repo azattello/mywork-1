@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import apiClient from '../utils/apiClient';
 import FavoriteButton from './FavoriteButton';
 
@@ -78,7 +78,7 @@ const FavoritesScreen = ({ navigation }) => {
 
   const renderStars = (rating) => {
     return Array.from({ length: 5 }).map((_, i) => (
-      <Ionicons
+      <Icon
         key={i}
         name={i < Math.round(rating) ? 'star' : 'star-outline'}
         size={12}
@@ -97,7 +97,7 @@ const FavoritesScreen = ({ navigation }) => {
           <Image source={{ uri: getAvatarUri(item) }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Ionicons name="person" size={32} color="#999" />
+            <Icon name="person" size={32} color="#999" />
           </View>
         )}
 
@@ -107,7 +107,7 @@ const FavoritesScreen = ({ navigation }) => {
               {item.surname} {item.name}
             </Text>
             {item.verification?.status === 'verified' && (
-              <Ionicons
+              <Icon
                 name="checkmark-circle"
                 size={14}
                 color="#4CAF50"
@@ -118,7 +118,7 @@ const FavoritesScreen = ({ navigation }) => {
 
           {item.city && (
             <Text style={styles.specialistCity}>
-              <Ionicons name="location" size={11} color="#999" /> {item.city}
+              <Icon name="location" size={11} color="#999" /> {item.city}
             </Text>
           )}
 
@@ -176,7 +176,7 @@ const FavoritesScreen = ({ navigation }) => {
 
   const renderEmptyList = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="heart-outline" size={64} color="#DDD" />
+      <Icon name="heart-outline" size={64} color="#DDD" />
       <Text style={styles.emptyTitle}>Нет избранных специалистов</Text>
       <Text style={styles.emptyText}>
         Добавьте специалистов в избранное для быстрого доступа

@@ -13,7 +13,7 @@ import {
   Modal,
   SafeAreaView,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient from '../utils/apiClient';
 
@@ -150,7 +150,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
 
     for (let i = 0; i < 5; i++) {
       stars.push(
-        <Ionicons
+        <Icon
           key={i}
           name={i < roundedRating ? 'star' : 'star-outline'}
           size={14}
@@ -175,7 +175,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
           <Image source={{ uri: item.avatar }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Ionicons name="person" size={32} color="#999" />
+            <Icon name="person" size={32} color="#999" />
           </View>
         )}
 
@@ -185,12 +185,12 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
               {item.surname} {item.name}
             </Text>
             {item.isVerified && (
-              <Ionicons name="checkmark-circle" size={16} color="#4CAF50" style={{ marginLeft: 6 }} />
+              <Icon name="checkmark-circle" size={16} color="#4CAF50" style={{ marginLeft: 6 }} />
             )}
           </View>
           {item.city && (
             <Text style={styles.specialistCity}>
-              <Ionicons name="location" size={12} color="#999" /> {item.city}
+              <Icon name="location" size={12} color="#999" /> {item.city}
             </Text>
           )}
           <View style={styles.ratingRow}>
@@ -201,7 +201,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
           </View>
         </View>
 
-        <Ionicons name="chevron-forward" size={20} color="#999" />
+        <Icon name="chevron-forward" size={20} color="#999" />
       </View>
 
       {/* About */}
@@ -231,7 +231,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
 
   const renderEmptyList = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="people-outline" size={64} color="#DDD" />
+      <Icon name="people-outline" size={64} color="#DDD" />
       <Text style={styles.emptyTitle}>Специалистов не найдено</Text>
       <Text style={styles.emptyText}>
         Попробуйте изменить параметры поиска или фильтры
@@ -262,7 +262,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
         <Text style={styles.headerTitle}>Специалисты</Text>
         <TouchableOpacity onPress={() => setFilterModalVisible(true)}>
           <View>
-            <Ionicons name="funnel" size={24} color="#000" />
+            <Icon name="funnel" size={24} color="#000" />
             {activeFiltersCount > 0 && (
               <View style={styles.filterBadge}>
                 <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
@@ -274,7 +274,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
 
       {/* Search */}
       <View style={styles.searchContainer}>
-        <Ionicons name="search" size={18} color="#999" />
+        <Icon name="search" size={18} color="#999" />
         <TextInput
           style={styles.searchInput}
           placeholder="Поиск по имени, фамилии, категории..."
@@ -284,7 +284,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
         />
         {searchText ? (
           <TouchableOpacity onPress={() => setSearchText('')}>
-            <Ionicons name="close-circle" size={18} color="#999" />
+            <Icon name="close-circle" size={18} color="#999" />
           </TouchableOpacity>
         ) : null}
       </View>
@@ -299,7 +299,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
                 onPress={() => setSelectedCity(null)}
               >
                 <Text style={styles.filterChipText}>{selectedCity}</Text>
-                <Ionicons
+                <Icon
                   name="close"
                   size={14}
                   color="#fff"
@@ -314,7 +314,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
                 onPress={() => toggleCategory(cat)}
               >
                 <Text style={styles.filterChipText}>{cat}</Text>
-                <Ionicons
+                <Icon
                   name="close"
                   size={14}
                   color="#fff"
@@ -349,7 +349,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
             {/* Header */}
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
-                <Ionicons name="close" size={24} color="#000" />
+                <Icon name="close" size={24} color="#000" />
               </TouchableOpacity>
               <Text style={styles.modalTitle}>Фильтры</Text>
               <TouchableOpacity onPress={clearFilters}>
@@ -380,7 +380,7 @@ const SpecialistsCatalogScreen = ({ navigation }) => {
                         ]}
                       >
                         {selectedCity === city && (
-                          <Ionicons name="checkmark" size={14} color="#fff" />
+                          <Icon name="checkmark" size={14} color="#fff" />
                         )}
                       </View>
                       <Text style={styles.filterOptionText}>{city}</Text>
@@ -487,6 +487,8 @@ const styles = StyleSheet.create({
     borderColor: '#EFEFEF',
   },
   searchInput: {
+    minHeight: 44,
+    paddingVertical: 10,
     flex: 1,
     paddingVertical: 10,
     paddingHorizontal: 8,
